@@ -196,7 +196,7 @@
   }
 
   /* ---------------- navegação ---------------- */
-  const ROTAS = ["inicio", "cardapio", "encomendas", "contato", "carrinho", "finalizar", "confirmacao", "dono"];
+  const ROTAS = ["inicio", "cardapio", "encomendas", "contato", "carrinho", "finalizar", "confirmacao", "dono", "privacidade", "termos"];
   function rotaDoHash() {
     const rota = location.hash.replace(/^#\/?/, "");
     return ROTAS.includes(rota) ? rota : "inicio";
@@ -218,6 +218,8 @@
       carrinho: vistaCarrinho,
       finalizar: vistaFinalizar,
       confirmacao: vistaConfirmacao,
+      privacidade: vistaPrivacidade,
+      termos: vistaTermos,
       dono: () => (typeof Dono === "undefined" ? "" : Dono.vista())
     };
     app.innerHTML = (vistas[estado.rota] || vistaInicio)();
@@ -225,6 +227,82 @@
     renderTopo();
     renderNav();
     renderBarraCarrinho();
+    renderAvisoPrivacidade();
+  }
+
+  /* ---------------- PRIVACIDADE E TERMOS (LGPD, Lei 13.709/2018) ---------------- */
+  const K_AVISO = "cremarie.aviso-privacidade.v1";
+  function controlador() {
+    const partes = [CASA.razaoSocial || CASA.nome];
+    if (CASA.cnpj) partes.push(`CNPJ ${CASA.cnpj}`);
+    partes.push(`${CASA.endereco}, ${CASA.complemento}`);
+    return partes.map(esc).join(" · ");
+  }
+  function canaisDeContato() {
+    return `pelo WhatsApp <a href="${linkWhatsApp("Olá! Tenho uma solicitação sobre meus dados pessoais (LGPD).")}" target="_blank" rel="noopener">${CASA.whatsappExibicao}</a>${CASA.emailPrivacidade ? ` ou pelo e-mail <a href="mailto:${esc(CASA.emailPrivacidade)}">${esc(CASA.emailPrivacidade)}</a>` : ""}`;
+  }
+  function paginaLegal(olho, titulo, secoes) {
+    return `<section class="secao legal">
+      <p class="olho">${olho}</p>
+      <h1 class="topo-titulo">${titulo}</h1>
+      <p class="mini">Atualizada em ${esc(CASA.politicaAtualizada)}</p>
+      <nav class="legal-indice" aria-label="Nesta página">${secoes.map((x, i) => `<a href="#leg-${i}" data-acao="ir-ancora" data-alvo="leg-${i}">${i + 1}. ${x[0]}</a>`).join("")}</nav>
+      ${secoes.map((x, i) => `<article class="legal-bloco" id="leg-${i}"><h2><span class="mono">${String(i + 1).padStart(2, "0")}</span> ${x[0]}</h2>${x[1]}</article>`).join("")}
+    </section>`;
+  }
+  function vistaPrivacidade() {
+    return paginaLegal("Seus dados", "Política de Privacidade", [
+      ["Quem cuida dos seus dados", `<p>O responsável (controlador) pelos dados pessoais tratados neste app é: <strong>${controlador()}</strong>.</p><p>Fale com a gente sobre seus dados ${canaisDeContato()}.</p>`],
+      ["Quais dados coletamos", `<ul>
+        <li><strong>No pedido:</strong> nome, telefone (WhatsApp), forma de pagamento, observações e, na entrega, endereço, bairro e referência.</li>
+        <li><strong>Itens do pedido:</strong> produtos, quantidades, opções e valor total.</li>
+        <li><strong>No seu aparelho:</strong> o carrinho e os dados de entrega ficam salvos no próprio celular para você não digitar de novo (veja o item 6).</li>
+      </ul><p>Não pedimos CPF, não guardamos dados de cartão e não usamos cookies de propaganda, rastreamento ou estatística.</p>`],
+      ["Para que usamos", `<ul><li>Receber, preparar e entregar o seu pedido ou encomenda.</li><li>Falar com você sobre o pedido (confirmação, troco, atraso, entrega).</li><li>Controlar estoque e vendas da casa.</li></ul><p>Base legal: execução do pedido que você fez (art. 7º, V, da LGPD) e, quando for o caso, cumprimento de obrigação legal (art. 7º, II). <strong>Não vendemos seus dados</strong> e não mandamos propaganda sem você pedir.</p>`],
+      ["Com quem compartilhamos", `<ul>
+        <li><strong>WhatsApp (Meta):</strong> o resumo do pedido é enviado pela conversa do WhatsApp que você mesmo abre.</li>
+        <li><strong>Supabase:</strong> serviço de banco de dados onde o pedido fica registrado com segurança, acessível só pela equipe da casa.</li>
+        <li><strong>GitHub Pages:</strong> hospedagem do app, que pode registrar dados técnicos de acesso (como IP) para segurança.</li>
+        <li>Autoridades, só quando a lei exigir.</li>
+      </ul><p>Alguns desses serviços podem guardar dados fora do Brasil, com as garantias previstas na LGPD.</p>`],
+      ["Por quanto tempo guardamos", `<p>Os pedidos ficam guardados pelo tempo necessário para atender você, resolver problemas com o pedido e cumprir obrigações legais. Depois disso são apagados ou deixam de identificar você. Você pode pedir a exclusão antes, pelos canais do item 1.</p>`],
+      ["Dados salvos no seu aparelho", `<p>O app guarda no próprio celular (armazenamento local do navegador) o carrinho e os dados de entrega do último pedido. Isso não é enviado a ninguém até você finalizar um pedido. Você pode apagar agora:</p>
+        <button type="button" class="btn btn-secundario" data-acao="apagar-dados-locais">Apagar dados salvos neste aparelho</button>`],
+      ["Seus direitos", `<p>Pela LGPD (art. 18) você pode, a qualquer momento: confirmar se tratamos seus dados, acessar, corrigir, pedir a exclusão ou a anonimização, saber com quem compartilhamos e revogar consentimentos. Peça ${canaisDeContato()}. Respondemos em até 15 dias. Se não ficar satisfeito, você também pode procurar a ANPD (Autoridade Nacional de Proteção de Dados).</p>`],
+      ["Segurança", `<p>O app usa conexão criptografada (HTTPS). Os pedidos ficam num banco com regras de acesso: só a equipe da casa, com login, consegue ver. Preços e totais são conferidos no servidor.</p>`],
+      ["Crianças", `<p>Pedidos devem ser feitos por maiores de 18 anos ou com autorização dos pais ou responsáveis.</p>`],
+      ["Mudanças nesta política", `<p>Se esta política mudar, a data no topo é atualizada. Mudanças importantes serão avisadas no app.</p><p>Veja também os <a href="#/termos">Termos de Uso</a>.</p>`]
+    ]);
+  }
+  function vistaTermos() {
+    return paginaLegal("Regras do app", "Termos de Uso", [
+      ["Sobre o app", `<p>Este app é o cardápio digital e canal de pedidos de <strong>${controlador()}</strong>. Ao usar o app e enviar um pedido, você concorda com estes termos e com a <a href="#/privacidade">Política de Privacidade</a>.</p>`],
+      ["Pedidos", `<p>O pedido é enviado pelo WhatsApp e só fica confirmado quando a casa responder. Confira os itens, o endereço e o telefone antes de enviar.</p>`],
+      ["Preços, estoque e fotos", `<p>Os preços do app valem no momento do pedido e podem mudar sem aviso. Itens dependem do estoque do dia (a vitrine de doces muda diariamente). Algumas imagens são ilustrativas: o produto pode variar na aparência.</p>`],
+      ["Entrega e retirada", `<p>A taxa e o tempo de entrega são combinados pelo WhatsApp e dependem do endereço. Na retirada, o pedido fica no balcão no horário de funcionamento.</p>`],
+      ["Pagamento", `<p>O pagamento é feito na entrega ou na retirada, pelas formas aceitas pela casa (Pix, cartão ou dinheiro). O app não cobra nem guarda dados de cartão.</p>`],
+      ["Cancelamento e problemas", `<p>Para cancelar ou trocar um pedido, fale com a casa pelo WhatsApp o quanto antes. Pedidos já em preparo podem não ser cancelados. Seus direitos de consumidor (Código de Defesa do Consumidor) continuam valendo.</p>`],
+      ["Alergias e restrições", `<p>Se você tem alergia ou restrição alimentar, escreva nas observações do pedido e confirme pelo WhatsApp. A cozinha manipula leite, ovos, trigo, glúten, castanhas e outros alérgenos.</p>`],
+      ["Uso correto", `<p>Não é permitido enviar pedidos falsos, usar dados de outra pessoa ou tentar burlar o app. Pedidos assim podem ser cancelados.</p>`],
+      ["Contato", `<p>Dúvidas sobre estes termos: ${canaisDeContato()}.</p>`]
+    ]);
+  }
+  /* Aviso discreto, uma vez só: o app guarda apenas o essencial no aparelho */
+  function renderAvisoPrivacidade() {
+    let aviso = $("#aviso-privacidade");
+    let visto = false;
+    try { visto = !!localStorage.getItem(K_AVISO); } catch (e) { visto = true; }
+    if (visto || ["dono", "privacidade", "termos"].includes(estado.rota)) { if (aviso) aviso.remove(); document.body.classList.remove("com-aviso"); return; }
+    if (aviso) return;
+    aviso = document.createElement("div");
+    aviso.id = "aviso-privacidade";
+    aviso.className = "aviso-privacidade";
+    aviso.setAttribute("role", "region");
+    aviso.setAttribute("aria-label", "Aviso de privacidade");
+    aviso.innerHTML = `<p>Este app guarda só o essencial no seu aparelho (carrinho e dados de entrega). Sem rastreamento. <a href="#/privacidade">Política de Privacidade</a></p>
+      <button type="button" class="btn-mini" data-acao="aceitar-aviso">Entendi</button>`;
+    document.body.appendChild(aviso);
+    document.body.classList.add("com-aviso");
   }
 
   /* Barra do topo: marca, acesso do dono e faixa de status com o relógio da casa. */
@@ -433,7 +511,7 @@
         <div><dt>Telefone</dt><dd><a href="tel:+${CASA.telefone}">${CASA.telefoneExibicao}</a></dd></div>
         <div class="rodape-insta"><dt>Instagram</dt><dd><a href="${CASA.instagram}" target="_blank" rel="noopener">${icone("instagram")} ${esc(CASA.instagramExibicao)}</a></dd></div>
       </dl>
-      <p class="rodape-nota">${esc(CASA.nome)} · Dourado/SP · <a class="link-dono" href="#/dono">Área do Proprietário</a>${typeof Instalar === "undefined" || !Instalar.disponivel() ? "" : ` · <button type="button" class="link-dono link-botao" data-instalar="abrir">Instalar o app</button>`}</p>
+      <p class="rodape-nota">${esc(CASA.nome)} · Dourado/SP · <a class="link-dono" href="#/privacidade">Privacidade</a> · <a class="link-dono" href="#/termos">Termos de Uso</a> · <a class="link-dono" href="#/dono">Área do Proprietário</a>${typeof Instalar === "undefined" || !Instalar.disponivel() ? "" : ` · <button type="button" class="link-dono link-botao" data-instalar="abrir">Instalar o app</button>`}</p>
     </footer>`;
   }
 
@@ -951,6 +1029,7 @@
 
       <button type="button" class="btn btn-whats btn-bloco btn-enviar" data-acao="enviar-pedido">${icone("whatsapp")} Enviar pedido pelo WhatsApp</button>
       <p class="mini centro">O pedido será enviado para ${CASA.whatsappExibicao}.</p>
+      <p class="mini centro legal-aceite">Ao enviar, você concorda com os <a href="#/termos">Termos de Uso</a> e a <a href="#/privacidade">Política de Privacidade</a>. Usamos seus dados só para preparar e entregar o pedido.</p>
     </form>`;
   }
 
@@ -1386,6 +1465,25 @@
         estado.filtroPreco = "todos";
         render();
         break;
+      case "aceitar-aviso": {
+        try { localStorage.setItem(K_AVISO, "1"); } catch (e) { /* sem armazenamento */ }
+        const av = $("#aviso-privacidade"); if (av) av.remove();
+        document.body.classList.remove("com-aviso");
+        break;
+      }
+      case "apagar-dados-locais":
+        [CHAVES.carrinho, CHAVES.cliente, CHAVES.modo].forEach((k) => { try { localStorage.removeItem(k); } catch (e) { /* ok */ } });
+        estado.carrinho = [];
+        estado.cliente = { nome: "", telefone: "", endereco: "", bairro: "", referencia: "" };
+        render();
+        mostrarToast("Pronto: carrinho e dados de entrega apagados deste aparelho.");
+        break;
+      case "ir-ancora": {
+        evento.preventDefault();
+        const el = document.getElementById(alvo.dataset.alvo);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        break;
+      }
       case "ver-categoria":
         estado.filtroCategoria = alvo.dataset.cat;
         estado.filtroPreco = "todos";

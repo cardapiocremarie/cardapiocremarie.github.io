@@ -15,6 +15,12 @@ const CASA = {
   whatsappExibicao: "(16) 99754-0121",
   telefone: "5516996437793",
   telefoneExibicao: "(16) 99643-7793",
+  /* Dados do responsável pelos dados pessoais (LGPD). Preencha o CNPJ e a razão
+     social quando a casa enviar; vazio = não aparece na política. */
+  razaoSocial: "",
+  cnpj: "",
+  emailPrivacidade: "",
+  politicaAtualizada: "13/12/2026",
   instagram: "https://www.instagram.com/cremariecaffeegastronomia",
   instagramExibicao: "@cremariecaffeegastronomia",
   facebook: "https://www.facebook.com/cremarie.gastronomia",
