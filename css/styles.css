@@ -3016,3 +3016,54 @@ body.com-aviso .zap-flutuante { bottom: calc(var(--nav-altura) + env(safe-area-i
 .nav-bolha.apertada::before { transform: scale(1.1, 1.06); background: rgba(43, 184, 194, 0.26); }
 .nav-item.sob-dedo { color: var(--morango-forte) !important; }
 @media (prefers-reduced-motion: reduce) { .nav-bolha { transition: opacity 0.2s; } }
+
+/* ---------- Conta do cliente ---------- */
+.avatar { width: 100%; height: 100%; display: grid; place-items: center; border-radius: 50% !important; object-fit: cover; overflow: hidden; }
+.avatar svg { width: 64%; height: 64%; }
+.topbar-app .topbar-conta { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 50% !important; overflow: hidden; color: var(--tinta); background: var(--vidro); border: 1px solid var(--vidro-borda); box-shadow: var(--vidro-luz); -webkit-backdrop-filter: var(--vidro-filtro); backdrop-filter: var(--vidro-filtro); }
+.topbar-app .topbar-conta svg { width: 19px; height: 19px; }
+.topbar-app .topbar-conta .avatar svg { width: 64%; height: 64%; }
+.conta { padding: 22px 0 30px; }
+.conta-capa { width: 84px; height: 84px; margin: 6px auto 14px; }
+.conta-titulo { margin: 0; font-size: 25px; font-weight: 800; letter-spacing: -0.02em; text-transform: none; }
+.conta > .conta-titulo, .conta > .conta-sub { text-align: center; }
+.conta-sub { margin: 6px 0 0; color: var(--mudo); font-size: 14px; line-height: 1.45; }
+.conta-alternar { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 22px 0 16px; padding: 4px; border-radius: 14px !important; background: var(--sup); }
+.conta-alternar button { min-height: 42px; border: 0; border-radius: 11px !important; background: none; color: var(--mudo); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.conta-alternar button.ativa { background: var(--sup-2); color: var(--tinta); box-shadow: var(--vidro-luz); }
+.conta-form { display: grid; gap: 12px; }
+.conta-form .campo input { border-radius: 12px !important; background: var(--sup) !important; border: 1px solid var(--linha) !important; min-height: 48px; padding: 0 14px; color: var(--tinta); font-size: 16px; width: 100%; }
+.conta-form .campo input:focus { border-color: var(--morango) !important; outline: none; }
+.conta-form .campo-rotulo { font-size: 13px !important; color: var(--mudo); font-weight: 600 !important; margin-bottom: 6px; display: block; }
+.conta-form .mini a { color: var(--morango); }
+.conta-pular { display: block; margin: 18px auto 0; text-align: center; color: var(--mudo); font-size: 14px; font-weight: 600; }
+.conta-perfil { display: flex; align-items: center; gap: 16px; }
+.conta-avatar-botao { position: relative; width: 84px; height: 84px; flex: none; padding: 0; border: 0; background: none; cursor: pointer; }
+.conta-avatar-botao .avatar { border: 3px solid var(--sup-2); }
+.conta-lapis { position: absolute; right: -2px; bottom: -2px; width: 30px; height: 30px; border-radius: 50% !important; display: grid; place-items: center; background: linear-gradient(180deg, rgba(95,211,219,.95), rgba(43,184,194,.85)); color: #00191b; border: 3px solid #000; }
+.conta-lapis svg { width: 14px; height: 14px; }
+.conta-escolha { margin-top: 18px; padding: 16px; border-radius: 18px !important; background: var(--sup); }
+.conta-rotulo { margin: 0 0 12px; font-size: 14px; font-weight: 700; }
+.avatar-grade { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+.avatar-opcao { aspect-ratio: 1; padding: 3px; border: 2px solid transparent; border-radius: 50% !important; background: none; cursor: pointer; }
+.avatar-opcao.ativo { border-color: var(--morango); }
+.conta-foto { cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.conta-foto svg { width: 16px; height: 16px; }
+.conta-sec { margin: 28px 0 4px; font-size: 19px; font-weight: 800; text-transform: none; letter-spacing: -0.01em; }
+.conta-dados .conta-sec { margin-top: 26px; }
+.conta-dados .mini { margin: 0 0 4px; }
+.meus-pedidos { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+.meus-pedidos li { display: flex; justify-content: space-between; gap: 12px; padding: 14px; border-radius: 14px !important; background: var(--sup); }
+.meus-pedidos li > div:first-child { min-width: 0; }
+.meus-pedidos strong { display: block; font-size: 15px; }
+.meus-pedidos span { display: block; margin-top: 3px; font-size: 13px; color: var(--mudo); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meus-pedidos-dir { text-align: right; flex: none; }
+.meus-pedidos .status-entregue { color: var(--verde); }
+.meus-pedidos .status-cancelado { color: #ff8a80; }
+.meus-pedidos .status-preparo, .meus-pedidos .status-caminho, .meus-pedidos .status-recebido { color: var(--morango); }
+.conta-rodape { margin-top: 30px; display: grid; gap: 12px; }
+.conta-link-excluir { background: none; border: 0; color: #ff8a80; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; padding: 8px; }
+.conta-excluir { padding: 14px; border-radius: 14px !important; background: rgba(255, 122, 133, 0.08); border: 1px solid rgba(255, 122, 133, 0.3); }
+.conta-excluir p { margin: 0 0 12px; font-size: 14px; line-height: 1.45; }
+.conta-excluir-botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.btn-perigo { background: #d9435a !important; color: #fff !important; border: 1px solid rgba(255,255,255,.25) !important; }

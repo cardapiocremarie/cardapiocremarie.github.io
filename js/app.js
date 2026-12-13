@@ -199,7 +199,7 @@
   }
 
   /* ---------------- navegação ---------------- */
-  const ROTAS = ["inicio", "cardapio", "encomendas", "contato", "carrinho", "finalizar", "confirmacao", "dono", "privacidade", "termos"];
+  const ROTAS = ["inicio", "cardapio", "encomendas", "contato", "carrinho", "finalizar", "confirmacao", "dono", "privacidade", "termos", "conta"];
   function rotaDoHash() {
     const rota = location.hash.replace(/^#\/?/, "");
     return ROTAS.includes(rota) ? rota : "inicio";
@@ -222,6 +222,7 @@
       finalizar: vistaFinalizar,
       confirmacao: vistaConfirmacao,
       privacidade: vistaPrivacidade,
+      conta: vistaConta,
       termos: vistaTermos,
       dono: () => (typeof Dono === "undefined" ? "" : Dono.vista())
     };
@@ -231,6 +232,10 @@
     renderNav();
     renderBarraCarrinho();
     renderAvisoPrivacidade();
+    if (estado.rota === "conta" && Conta.logado && contaEstado.pedidos == null && !contaEstado.carregando) {
+      contaEstado.carregando = true;
+      aoAbrirConta().finally(() => { contaEstado.carregando = false; });
+    }
     const barraTopo = $(".topbar");
     if (barraTopo) document.documentElement.style.setProperty("--topo-h", `${Math.round(barraTopo.getBoundingClientRect().height)}px`);
     if (estado.rota === "cardapio" && (estado.irPara || estado.focarBusca)) {
@@ -241,6 +246,130 @@
         if (focar) { const b = $("#busca-cardapio"); if (b) b.focus(); }
       });
     }
+  }
+
+  /* ---------------- CONTA DO CLIENTE ---------------- */
+  function avatarHTML(perfil, classe = "") {
+    const a = perfil && perfil.avatar ? perfil.avatar : "icone:xicara";
+    if (/^https:\/\//.test(a)) return `<img class="avatar ${classe}" src="${esc(a)}" alt="">`;
+    const ic = AVATARES[a.replace("icone:", "")] || AVATARES.xicara;
+    return `<span class="avatar ${classe}" style="background:${ic.fundo};color:${ic.tinta}"><svg viewBox="0 0 50 50" fill="currentColor" aria-hidden="true">${ic.svg}</svg></span>`;
+  }
+  const contaEstado = { modo: "entrar", erro: "", ocupado: false, escolhendo: false, pedidos: null, excluir: false };
+  function vistaConta() {
+    if (!Conta.logado) {
+      const criar = contaEstado.modo === "criar";
+      return `<section class="conta">
+        <div class="conta-capa">${avatarHTML(null, "avatar-grande")}</div>
+        <h1 class="conta-titulo">${criar ? "Criar sua conta" : "Entrar na sua conta"}</h1>
+        <p class="conta-sub">Seus dados de entrega ficam salvos, você escolhe sua foto e acompanha seus pedidos.</p>
+        <div class="conta-alternar" role="tablist">
+          <button role="tab" aria-selected="${!criar}" class="${!criar ? "ativa" : ""}" data-acao="conta-modo" data-modo="entrar">Entrar</button>
+          <button role="tab" aria-selected="${criar}" class="${criar ? "ativa" : ""}" data-acao="conta-modo" data-modo="criar">Criar conta</button>
+        </div>
+        <form class="conta-form" data-form="conta" novalidate>
+          ${criar ? `<label class="campo"><span class="campo-rotulo">Seu nome</span><input id="conta-nome" autocomplete="name" placeholder="Como quer ser chamado" maxlength="80" value="${esc(contaEstado.nome || "")}"></label>` : ""}
+          <label class="campo"><span class="campo-rotulo">E-mail</span><input id="conta-email" type="email" autocomplete="email" inputmode="email" placeholder="voce@email.com" value="${esc(contaEstado.email || "")}"></label>
+          <label class="campo"><span class="campo-rotulo">Senha</span><input id="conta-senha" type="password" autocomplete="${criar ? "new-password" : "current-password"}" placeholder="${criar ? "Mínimo de 6 caracteres" : "Sua senha"}"></label>
+          ${contaEstado.erro ? `<p class="erro-geral">${esc(contaEstado.erro)}</p>` : ""}
+          <button type="submit" class="btn btn-primario btn-bloco" ${contaEstado.ocupado ? "disabled" : ""}>${contaEstado.ocupado ? "Aguarde..." : criar ? "Criar conta" : "Entrar"}</button>
+          ${criar ? `<p class="mini centro">Ao criar a conta, você concorda com os <a href="#/termos">Termos</a> e a <a href="#/privacidade">Política de Privacidade</a>.</p>` : ""}
+        </form>
+        <a class="conta-pular" href="#/cardapio">Continuar sem conta</a>
+      </section>`;
+    }
+    const p = Conta.perfil || {};
+    const pedidos = contaEstado.pedidos;
+    const nomesStatus = { recebido: "Recebido", preparo: "Em preparo", caminho: "A caminho", entregue: "Entregue", cancelado: "Cancelado" };
+    return `<section class="conta">
+      <div class="conta-perfil">
+        <button class="conta-avatar-botao" data-acao="conta-escolher" aria-label="Trocar foto">${avatarHTML(p, "avatar-grande")}<span class="conta-lapis">${icone("mais")}</span></button>
+        <div><h1 class="conta-titulo">Olá, ${esc((p.nome || "cliente").split(" ")[0])}</h1><p class="conta-sub">${esc(Conta.email)}</p></div>
+      </div>
+      ${contaEstado.escolhendo ? `<div class="conta-escolha">
+        <p class="conta-rotulo">Escolha um ícone ou use uma foto sua</p>
+        <div class="avatar-grade">${Object.entries(AVATARES).map(([id, ic]) => `<button class="avatar-opcao ${p.avatar === "icone:" + id ? "ativo" : ""}" data-acao="conta-icone" data-icone="${id}" aria-label="${ic.nome}">${avatarHTML({ avatar: "icone:" + id })}</button>`).join("")}</div>
+        <label class="btn btn-secundario btn-bloco conta-foto">${icone("mais")} Usar foto da galeria<input type="file" accept="image/*" id="conta-arquivo" hidden></label>
+      </div>` : ""}
+      <form class="conta-form conta-dados" data-form="conta-dados" novalidate>
+        <h2 class="conta-sec">Seus dados</h2>
+        <p class="mini">Usamos para preencher seus pedidos automaticamente.</p>
+        <label class="campo"><span class="campo-rotulo">Nome</span><input id="perfil-nome" value="${esc(p.nome || "")}" maxlength="80" autocomplete="name"></label>
+        <label class="campo"><span class="campo-rotulo">WhatsApp</span><input id="perfil-telefone" value="${esc(p.telefone || "")}" inputmode="tel" maxlength="20" placeholder="(16) 99999-9999" autocomplete="tel"></label>
+        <label class="campo"><span class="campo-rotulo">Endereço de entrega</span><input id="perfil-endereco" value="${esc(p.endereco || "")}" maxlength="300" placeholder="Rua, número" autocomplete="street-address"></label>
+        <label class="campo"><span class="campo-rotulo">Bairro</span><input id="perfil-bairro" value="${esc(p.bairro || "")}" maxlength="80"></label>
+        <label class="campo"><span class="campo-rotulo">Referência</span><input id="perfil-referencia" value="${esc(p.referencia || "")}" maxlength="140" placeholder="Ex.: próximo à praça"></label>
+        <button type="submit" class="btn btn-primario btn-bloco" ${contaEstado.ocupado ? "disabled" : ""}>${contaEstado.ocupado ? "Salvando..." : "Salvar dados"}</button>
+      </form>
+      <h2 class="conta-sec">Meus pedidos</h2>
+      ${pedidos == null ? `<p class="mini">Carregando...</p>` : !pedidos.length ? `<p class="mini">Você ainda não fez pedidos com esta conta.</p>` : `<ul class="meus-pedidos">${pedidos.map((x) => `<li>
+          <div><strong>Pedido #${x.numero}</strong><span>${new Date(x.criado_em).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })} · ${(x.itens || []).map((i) => `${i.qtd}x ${esc(i.nome)}`).join(", ")}</span></div>
+          <div class="meus-pedidos-dir"><strong>${moeda(Number(x.total))}</strong><span class="status-${x.status}">${nomesStatus[x.status] || x.status}</span></div>
+        </li>`).join("")}</ul>`}
+      <div class="conta-rodape">
+        <button class="btn btn-secundario btn-bloco" data-acao="conta-sair">Sair da conta</button>
+        ${contaEstado.excluir
+          ? `<div class="conta-excluir"><p>Excluir a conta apaga seus dados e sua foto. Isso não pode ser desfeito.</p><div class="conta-excluir-botoes"><button class="btn btn-secundario" data-acao="conta-excluir-nao">Cancelar</button><button class="btn btn-perigo" data-acao="conta-excluir-sim">Excluir conta</button></div></div>`
+          : `<button class="conta-link-excluir" data-acao="conta-excluir">Excluir minha conta</button>`}
+      </div>
+    </section>`;
+  }
+  /* preenche o pedido com os dados da conta (sem apagar o que a pessoa já digitou) */
+  function preencherComConta() {
+    const p = Conta.perfil;
+    if (!p) return;
+    ["nome", "telefone", "endereco", "bairro", "referencia"].forEach((k) => { if (!estado.cliente[k] && p[k]) estado.cliente[k] = p[k]; });
+    salvarCliente();
+  }
+  async function aoAbrirConta() {
+    if (!Conta.logado) return;
+    try {
+      await Conta.carregarPerfil();
+      contaEstado.pedidos = await Conta.meusPedidos();
+    } catch (e) {
+      contaEstado.pedidos = contaEstado.pedidos || [];
+      if (/Entre na sua conta/.test(e.message)) { mostrarToast("Sua sessão expirou. Entre de novo."); }
+    }
+    preencherComConta();
+    if (estado.rota === "conta") render();
+    else renderTopo();
+  }
+  async function contaEnviar(tipo) {
+    if (contaEstado.ocupado) return;
+    contaEstado.ocupado = true; contaEstado.erro = "";
+    try {
+      if (tipo === "conta") {
+        const email = ($("#conta-email") || {}).value.trim();
+        contaEstado.email = email;
+        const nomeDigitado = $("#conta-nome"); if (nomeDigitado) contaEstado.nome = nomeDigitado.value;
+        const senha = ($("#conta-senha") || {}).value;
+        const nomeEl = $("#conta-nome");
+        const nomeConta = (contaEstado.nome || "").trim();
+        if (contaEstado.modo === "criar" && nomeConta.length < 2) throw new Error("Digite seu nome.");
+        if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error("Confira o e-mail digitado.");
+        if (senha.length < 6) throw new Error("A senha precisa ter pelo menos 6 caracteres.");
+        render();
+        if (contaEstado.modo === "criar") await Conta.cadastrar(nomeConta, email, senha);
+        else await Conta.entrar(email, senha);
+        contaEstado.ocupado = false; contaEstado.pedidos = null;
+        mostrarToast(contaEstado.modo === "criar" ? "Conta criada! Escolha sua foto." : "Você entrou na sua conta.");
+        contaEstado.escolhendo = contaEstado.modo === "criar";
+        render();
+        aoAbrirConta();
+        return;
+      }
+      const v = (id) => ($(`#perfil-${id}`) || {}).value.trim();
+      const dados = { nome: v("nome"), telefone: v("telefone"), endereco: v("endereco"), bairro: v("bairro"), referencia: v("referencia") };
+      render();
+      await Conta.salvarPerfil(dados);
+      Object.assign(estado.cliente, dados); salvarCliente();
+      mostrarToast("Dados salvos.");
+    } catch (e) {
+      contaEstado.erro = e.message;
+      if (tipo !== "conta") mostrarToast(e.message);
+    }
+    contaEstado.ocupado = false;
+    render();
   }
 
   /* ---------------- PRIVACIDADE E TERMOS (LGPD, Lei 13.709/2018) ---------------- */
@@ -269,17 +398,18 @@
       ["Quais dados coletamos", `<ul>
         <li><strong>No pedido:</strong> nome, telefone (WhatsApp), forma de pagamento, observações e, na entrega, endereço, bairro e referência.</li>
         <li><strong>Itens do pedido:</strong> produtos, quantidades, opções e valor total.</li>
+        <li><strong>Se você criar uma conta (opcional):</strong> e-mail, senha (guardada de forma criptografada, nem a casa vê), nome, WhatsApp, endereço de entrega, o ícone ou a foto de perfil que você escolher e o histórico dos pedidos feitos com a conta.</li>
         <li><strong>No seu aparelho:</strong> o carrinho e os dados de entrega ficam salvos no próprio celular para você não digitar de novo (veja o item 6).</li>
       </ul><p>Não pedimos CPF, não guardamos dados de cartão e não usamos cookies de propaganda, rastreamento ou estatística.</p>`],
-      ["Para que usamos", `<ul><li>Receber, preparar e entregar o seu pedido ou encomenda.</li><li>Falar com você sobre o pedido (confirmação, troco, atraso, entrega).</li><li>Controlar estoque e vendas da casa.</li></ul><p>Base legal: execução do pedido que você fez (art. 7º, V, da LGPD) e, quando for o caso, cumprimento de obrigação legal (art. 7º, II). <strong>Não vendemos seus dados</strong> e não mandamos propaganda sem você pedir.</p>`],
+      ["Para que usamos", `<ul><li>Receber, preparar e entregar o seu pedido ou encomenda.</li><li>Manter sua conta: entrar, preencher seus dados no pedido e mostrar "Meus pedidos".</li><li>Falar com você sobre o pedido (confirmação, troco, atraso, entrega).</li><li>Controlar estoque e vendas da casa.</li></ul><p>Base legal: execução do pedido que você fez (art. 7º, V, da LGPD) e, quando for o caso, cumprimento de obrigação legal (art. 7º, II). <strong>Não vendemos seus dados</strong> e não mandamos propaganda sem você pedir.</p>`],
       ["Com quem compartilhamos", `<ul>
         <li><strong>WhatsApp (Meta):</strong> o resumo do pedido é enviado pela conversa do WhatsApp que você mesmo abre.</li>
         <li><strong>Supabase:</strong> serviço de banco de dados onde o pedido fica registrado com segurança, acessível só pela equipe da casa.</li>
         <li><strong>GitHub Pages:</strong> hospedagem do app, que pode registrar dados técnicos de acesso (como IP) para segurança.</li>
         <li>Autoridades, só quando a lei exigir.</li>
       </ul><p>Alguns desses serviços podem guardar dados fora do Brasil, com as garantias previstas na LGPD.</p>`],
-      ["Por quanto tempo guardamos", `<p>Os pedidos ficam guardados pelo tempo necessário para atender você, resolver problemas com o pedido e cumprir obrigações legais. Depois disso são apagados ou deixam de identificar você. Você pode pedir a exclusão antes, pelos canais do item 1.</p>`],
-      ["Dados salvos no seu aparelho", `<p>O app guarda no próprio celular (armazenamento local do navegador) o carrinho e os dados de entrega do último pedido. Isso não é enviado a ninguém até você finalizar um pedido. Você pode apagar agora:</p>
+      ["Por quanto tempo guardamos", `<p>Os pedidos ficam guardados pelo tempo necessário para atender você, resolver problemas com o pedido e cumprir obrigações legais. Depois disso são apagados ou deixam de identificar você. Você pode pedir a exclusão antes, pelos canais do item 1.</p><p>A conta fica ativa até você excluir. Em <a href="#/conta">Minha conta → Excluir minha conta</a> você apaga na hora seu cadastro e sua foto; os pedidos antigos continuam nas vendas da casa, sem seu nome, telefone ou endereço.</p>`],
+      ["Dados salvos no seu aparelho", `<p>Se você entrou na sua conta, o app também guarda no celular o acesso à conta, para você não precisar digitar a senha toda vez (use "Sair da conta" para remover). O app guarda no próprio celular (armazenamento local do navegador) o carrinho e os dados de entrega do último pedido. Isso não é enviado a ninguém até você finalizar um pedido. Você pode apagar agora:</p>
         <button type="button" class="btn btn-secundario" data-acao="apagar-dados-locais">Apagar dados salvos neste aparelho</button>`],
       ["Seus direitos", `<p>Pela LGPD (art. 18) você pode, a qualquer momento: confirmar se tratamos seus dados, acessar, corrigir, pedir a exclusão ou a anonimização, saber com quem compartilhamos e revogar consentimentos. Peça ${canaisDeContato()}. Respondemos em até 15 dias. Se não ficar satisfeito, você também pode procurar a ANPD (Autoridade Nacional de Proteção de Dados).</p>`],
       ["Segurança", `<p>O app usa conexão criptografada (HTTPS). Os pedidos ficam num banco com regras de acesso: só a equipe da casa, com login, consegue ver. Preços e totais são conferidos no servidor.</p>`],
@@ -331,6 +461,7 @@
           <span class="marca-nome">Cre<span class="marca-azul">Marie</span></span>
         </a>
         <span class="status-pilula ${status.aberto ? "aberto" : ""}"><span class="faixa-ponto" aria-hidden="true"></span>${esc(status.texto.replace("Aberto agora · ", "Aberto · "))}</span>
+        <a class="topbar-conta" href="#/conta" aria-label="${Conta.logado ? "Minha conta" : "Entrar ou criar conta"}">${Conta.logado ? avatarHTML(Conta.perfil) : `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 20a8 8 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`}</a>
         <a class="topbar-dono" href="#/dono" aria-label="Área do Proprietário">${icone("cadeado")}</a>
       </div>`;
   }
@@ -1200,7 +1331,7 @@
           observacoes: estado.observacoes.trim(),
           total: subtotal,
           itens: estado.carrinho.map(({ produtoId, qtd, opcoes, adicionais, obs }) => ({ produtoId, qtd, opcoes, adicionais, obs }))
-        });
+        }, Conta.logado ? await Conta.token().catch(() => undefined) : undefined);
         mensagem = mensagem.replace("*Novo pedido", `*Novo pedido #${feito.numero}`);
       } catch (erro) {
         const m = erro.message || "";
@@ -1547,6 +1678,28 @@
         estado.filtroPreco = "todos";
         render();
         break;
+      case "conta-modo":
+        contaEstado.modo = alvo.dataset.modo; contaEstado.erro = ""; render();
+        break;
+      case "conta-escolher":
+        contaEstado.escolhendo = !contaEstado.escolhendo; render();
+        break;
+      case "conta-icone":
+        Conta.salvarPerfil({ avatar: `icone:${alvo.dataset.icone}` })
+          .then(() => { contaEstado.escolhendo = false; render(); mostrarToast("Ícone atualizado."); })
+          .catch((e) => mostrarToast(e.message));
+        break;
+      case "conta-sair":
+        Conta.sair(); contaEstado.pedidos = null; contaEstado.escolhendo = false; contaEstado.modo = "entrar";
+        render(); mostrarToast("Você saiu da conta.");
+        break;
+      case "conta-excluir": contaEstado.excluir = true; render(); break;
+      case "conta-excluir-nao": contaEstado.excluir = false; render(); break;
+      case "conta-excluir-sim":
+        Conta.excluir()
+          .then(() => { contaEstado.excluir = false; contaEstado.pedidos = null; render(); mostrarToast("Sua conta foi excluída."); })
+          .catch((e) => mostrarToast(e.message));
+        break;
       case "aceitar-aviso": {
         try { localStorage.setItem(K_AVISO, "1"); } catch (e) { /* sem armazenamento */ }
         const av = $("#aviso-privacidade"); if (av) av.remove();
@@ -1686,6 +1839,26 @@
     }
   });
 
+  /* formulários da conta */
+  document.addEventListener("submit", (evento) => {
+    const form = evento.target.closest("[data-form]");
+    if (!form) return;
+    evento.preventDefault();
+    contaEnviar(form.dataset.form === "conta" ? "conta" : "dados");
+  });
+  /* foto da galeria para o perfil */
+  document.addEventListener("change", async (evento) => {
+    if (evento.target.id !== "conta-arquivo") return;
+    const arquivo = evento.target.files && evento.target.files[0];
+    if (!arquivo) return;
+    try {
+      mostrarToast("Enviando sua foto...");
+      await Conta.enviarFoto(await Conta.prepararFoto(arquivo));
+      contaEstado.escolhendo = false;
+      render();
+      mostrarToast("Foto atualizada.");
+    } catch (e) { mostrarToast(e.message); }
+  });
   document.addEventListener("change", (evento) => {
     const el = evento.target;
     if (el.matches("[data-grupo-opt]") && estado.ficha) {
@@ -1734,6 +1907,8 @@
   window.addEventListener("popstate", () => {
     if (estado.ficha) fecharFicha(false);
   });
+
+  if (Conta.logado) { preencherComConta(); aoAbrirConta(); }
 
   window.addEventListener("hashchange", () => {
     fecharFicha(false);

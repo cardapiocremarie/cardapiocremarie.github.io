@@ -88,14 +88,14 @@ const Loja = (() => {
   if (salvo && Array.isArray(salvo.lista)) { aplicar(salvo.lista, salvo.loja); modo = "auto"; }
 
   return {
-    carregar, entrar, sair, trocarSenha, privado, rpc, paraBanco, PADRAO,
+    carregar, entrar, sair, trocarSenha, privado, rpc, paraBanco, PADRAO, pedir, URL_BASE,
     get logado() { return !!sessao; },
     get email() { return sessao ? sessao.email : ""; },
     get modo() { return modo; },
     set modo(v) { modo = v; },
     get online() { return online; },
     esgotado: (p) => !!p && p.estoque != null && p.estoque <= 0,
-    criarPedido: (p) => pedir("/rest/v1/rpc/criar_pedido", { metodo: "POST", corpo: { p } }),
+    criarPedido: (p, tokenCliente) => pedir("/rest/v1/rpc/criar_pedido", { metodo: "POST", corpo: { p }, token: tokenCliente }),
     async enviarFoto(blob, nome) {
       await pedir(`/storage/v1/object/fotos/${nome}`, { metodo: "POST", corpo: blob, bruto: true, token: await token(), extra: { "Content-Type": "image/jpeg" } });
       return `${URL_BASE}/storage/v1/object/public/fotos/${nome}`;
