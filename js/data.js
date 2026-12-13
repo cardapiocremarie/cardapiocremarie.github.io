@@ -151,6 +151,7 @@ const PRODUTOS = [
   /* ---------------- CAFÉ ---------------- */
   {
     id: "cafe-coado",
+    foto: "assets/fotos/cafe-coado.webp",
     cat: "cafe",
     nome: "Café Coado",
     preco: 10,
@@ -173,6 +174,7 @@ const PRODUTOS = [
   },
   {
     id: "cafe-mocha",
+    foto: "assets/fotos/cafe-mocha.webp",
     cat: "cafe",
     nome: "Café Mocha",
     preco: 14,
@@ -180,6 +182,7 @@ const PRODUTOS = [
   },
   {
     id: "machiato",
+    foto: "assets/fotos/machiato.webp",
     cat: "cafe",
     nome: "Machiato",
     preco: 8,
@@ -187,6 +190,7 @@ const PRODUTOS = [
   },
   {
     id: "expresso-nutella",
+    foto: "assets/fotos/expresso-nutella.webp",
     cat: "cafe",
     nome: "Expresso Nutella",
     preco: 8,
@@ -293,6 +297,7 @@ const PRODUTOS = [
   },
   {
     id: "chocolate-gelado-chantilly",
+    foto: "assets/fotos/chocolate-gelado-chantilly.webp",
     cat: "chocolates",
     nome: "Chocolate Gelado com Chantilly",
     preco: 14,
@@ -524,7 +529,7 @@ const PRODUTOS = [
     cat: "bebidas",
     nome: "Cervejas",
     nota: "Ver à disposição",
-    desc: "Opções conforme disponibilidade."
+    desc: "Stella Artois, Michelob Ultra, Amstel Ultra, Heineken, Budweiser, Brahma, Skol, Antarctica, Original, Eisenbahn e Estrella Galicia, em lata ou long neck, conforme disponibilidade."
   },
 
   /* ---------------- SORVETES ---------------- */
@@ -897,6 +902,7 @@ const PRODUTOS = [
   },
   {
     id: "x-mortadela",
+    foto: "assets/fotos/x-mortadela.webp",
     cat: "lanches",
     nome: "X-Mortadela",
     preco: 18,
@@ -926,6 +932,7 @@ const PRODUTOS = [
   },
   {
     id: "mini-salgadinhos",
+    foto: "assets/fotos/mini-salgadinhos.webp",
     cat: "porcoes",
     nome: "Mini Salgadinhos (20 unidades)",
     preco: 25,
@@ -1112,6 +1119,7 @@ const PRODUTOS = [
   },
   {
     id: "caipirinha-picole",
+    foto: "assets/fotos/caipirinha-picole.webp",
     cat: "drinks",
     nome: "Caipirinha de Picolé",
     preco: 25,
@@ -1166,6 +1174,7 @@ const PRODUTOS = [
   },
   {
     id: "gin-tonica",
+    foto: "assets/fotos/gin-tonica.webp",
     cat: "drinks",
     nome: "Gin Tônica",
     preco: 25,
@@ -1236,6 +1245,7 @@ const CORRECOES = [
   { id: "brigadeiro-gourmet", campo: "cat", de: "bolos" },
   { id: "pao-de-mel", campo: "cat", de: "bolos" },
   /* cardápio impresso da casa (dez/2026) */
+  { id: "cervejas", campo: "desc", de: "Opções conforme disponibilidade." },
   { id: "x-bacon-cheddar", campo: "cat", de: "lanches" },
   { id: "x-bacon-cheddar", campo: "nome", de: "X-Bacon Cheddar" },
   { id: "x-bacon-cheddar", campo: "preco", de: null },
