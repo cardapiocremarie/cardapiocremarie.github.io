@@ -1548,9 +1548,9 @@
 
     raiz.innerHTML = `<div class="ficha-backdrop" data-acao="fechar-item"></div>
     <section class="ficha ${animar ? "animar" : ""}" role="dialog" aria-modal="true" aria-labelledby="ficha-titulo">
-      <div class="ficha-arte ${produto.foto ? "com-foto" : ""}">
+      <div class="ficha-arte ${produto.foto ? "com-foto" : "sem-foto"}">
         ${produto.foto ? `<img class="ficha-fundo" src="${esc(produto.foto)}" alt="" aria-hidden="true">` : ""}
-        ${midia(produto, produto.arte || categoria.arte, hashSimples(produto.id))}
+        ${produto.foto ? midia(produto, produto.arte || categoria.arte, hashSimples(produto.id)) : `<img class="ficha-logo" src="assets/logo-faixa.webp" alt="">`}
         <button class="ficha-fechar" data-acao="fechar-item" aria-label="Fechar">${icone("fechar")}</button>
         <span class="ficha-cat">${esc(categoria.nome)}</span>
       </div>

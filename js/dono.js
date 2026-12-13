@@ -26,6 +26,13 @@ const Dono = (() => {
      Não mexe em estoque, preço ou foto que o dono já tenha alterado. */
   async function sincronizar(produtos) {
     let mudou = false;
+    /* adicionais (bacon, cheddar...): o banco confere o preço com esta lista */
+    try {
+      const lj = await Loja.privado("/rest/v1/loja?id=eq.1&select=adicionais");
+      if (lj && lj[0] && JSON.stringify(lj[0].adicionais) !== JSON.stringify(ADICIONAIS)) {
+        await Loja.privado("/rest/v1/loja?id=eq.1", { metodo: "PATCH", corpo: { adicionais: ADICIONAIS } });
+      }
+    } catch (e) { /* segue sem travar o painel */ }
     const noBanco = new Map(produtos.map((p) => [p.id, p]));
     const novos = Loja.PADRAO.map((p, i) => [p, i]).filter(([p]) => !noBanco.has(p.id)).map(([p, i]) => Loja.paraBanco(p, i));
     if (novos.length) {

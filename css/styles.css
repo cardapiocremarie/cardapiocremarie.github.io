@@ -3087,3 +3087,7 @@ body.com-aviso .zap-flutuante { bottom: calc(var(--nav-altura) + env(safe-area-i
 .recado-casa p { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--tinta); }
 .recado-casa .recado-de { font-size: 12.5px; font-weight: 800; color: var(--morango-forte); margin-bottom: 2px; }
 .recado-botao { margin-top: 12px; display: inline-flex; min-height: 40px; padding: 0 16px; flex: none; }
+/* item sem foto: cabeçalho escuro com a logo, no lugar do desenho claro */
+.ficha-arte.sem-foto { height: 150px !important; background: radial-gradient(120% 120% at 50% 0%, rgba(43,184,194,0.28), #0b0d10 70%) !important; display: grid; place-items: center; }
+.ficha-arte.sem-foto::after { display: none; }
+.ficha-logo { width: 150px; height: auto; border-radius: 12px !important; box-shadow: 0 10px 30px -10px rgba(0,0,0,.8); }
