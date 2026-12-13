@@ -231,6 +231,16 @@
     renderNav();
     renderBarraCarrinho();
     renderAvisoPrivacidade();
+    const barraTopo = $(".topbar");
+    if (barraTopo) document.documentElement.style.setProperty("--topo-h", `${Math.round(barraTopo.getBoundingClientRect().height)}px`);
+    if (estado.rota === "cardapio" && (estado.irPara || estado.focarBusca)) {
+      const id = estado.irPara, focar = estado.focarBusca;
+      estado.irPara = null; estado.focarBusca = false;
+      requestAnimationFrame(() => {
+        if (id) irParaSecao(id, false);
+        if (focar) { const b = $("#busca-cardapio"); if (b) b.focus(); }
+      });
+    }
   }
 
   /* ---------------- PRIVACIDADE E TERMOS (LGPD, Lei 13.709/2018) ---------------- */
@@ -316,17 +326,12 @@
     const topo = $("#topo");
     if (!topo) return;
     const status = statusCasa();
-    topo.innerHTML = `<div class="topbar-linha">
+    topo.innerHTML = `<div class="topbar-linha topbar-app">
         <a class="marca" href="#/inicio" aria-label="CreMarie Caffè e Gastronomia, início">
-          <span class="marca-nome">Cre<span class="marca-azul">Marie</span><span class="marca-ponto">.</span></span>
-          <span class="marca-sub">Caffè e Gastronomia</span>
+          <span class="marca-nome">Cre<span class="marca-azul">Marie</span></span>
         </a>
-        <a class="topbar-dono" href="#/dono" aria-label="Área do Proprietário">${icone("cadeado")}<span>Dono</span></a>
-      </div>
-      <div class="faixa-status ${status.aberto ? "aberto" : ""}">
-        <span class="faixa-ponto" aria-hidden="true"></span>
-        <span class="faixa-texto">${esc(status.texto)}</span>
-        <span class="faixa-hora mono" aria-label="Horário da loja">${horaDaCasa()}</span>
+        <span class="status-pilula ${status.aberto ? "aberto" : ""}"><span class="faixa-ponto" aria-hidden="true"></span>${esc(status.texto.replace("Aberto agora · ", "Aberto · "))}</span>
+        <a class="topbar-dono" href="#/dono" aria-label="Área do Proprietário">${icone("cadeado")}</a>
       </div>`;
   }
   setInterval(() => { if (document.visibilityState === "visible") renderTopo(); }, 30000);
@@ -418,103 +423,75 @@
     const status = statusCasa();
     const hoje = HORARIOS[status.dia];
     const destaques = DESTAQUES.map((id) => produtoPorId(id)).filter(Boolean);
-    const sorvetes = PRODUTOS.filter((p) => p.cat === "sorvetes");
-    const n2 = (n) => String(n).padStart(2, "0");
+    const doces = PRODUTOS.filter((p) => p.cat === "doces");
+    const naVitrine = doces.filter((p) => p.estoque != null && p.estoque > 0);
+    const precoCurto = (p) => Loja.esgotado(p) ? "Esgotado" : p.preco == null ? "Consultar" : temVariacaoDePreco(p) ? `a partir de ${moeda(menorPreco(p))}` : moeda(p.preco);
     return `
-    <section class="hero">
-      <h1 class="hero-titulo">CreMarie<br><span class="vazado">Caffè e</span><br>Gastronomia<span class="ponto-rosa">.</span></h1>
-      <div class="hero-sub">
-        <p>${esc(CASA.bio)} No centro de Dourado, ${esc(CASA.referencia)}.</p>
-        <div class="hero-nota" aria-label="Nota ${CASA.avaliacao} de 5 em ${CASA.avaliacoes} avaliações">
-          ${estrelas()}
-          <strong>${CASA.avaliacao}</strong>
-          <span>${CASA.avaliacoes} avaliações</span>
+    <section class="loja-cab" aria-label="${esc(CASA.nome)}">
+      <div class="loja-capa"><img src="${esc((CASA.fotosVitrine || [])[0] || CASA.fotoHero)}" alt="" fetchpriority="high"></div>
+      <div class="loja-id">
+        <img class="loja-logo" src="assets/logo-faixa.webp" alt="Logo CreMarie">
+        <div>
+          <h1 class="loja-nome">${esc(CASA.nome)}</h1>
+          <p class="loja-meta"><span class="loja-nota">${icone("estrela")} ${CASA.avaliacao}</span> <span>(${CASA.avaliacoes})</span> <span class="ponto" aria-hidden="true"></span> <span class="${status.aberto ? "aberto" : "fechado"}">${esc(status.texto)}</span></p>
         </div>
       </div>
-      ${vitrineDeDoces()}
-    </section>
-
-    <section class="faixa-info" aria-label="Resumo da loja">
-      <div><span class="rotulo">Avaliação</span><strong>${CASA.avaliacao}<small> / 5</small></strong></div>
-      <div><span class="rotulo">Pedido</span><strong>Entrega<small> ou </small>retirada</strong></div>
-      <div><span class="rotulo">Hoje</span><strong class="mono">${hoje.abre}h–${hoje.fecha}h</strong></div>
-    </section>
-
-    ${typeof Instalar === "undefined" ? "" : Instalar.cartao()}
-
-    <section class="bloco-sec" aria-labelledby="h-destaques">
-      <div class="sec-cab">
-        <span class="sec-num mono">01</span>
-        <h2 id="h-destaques">Destaques da casa</h2>
-        <a class="sec-mais" href="#/cardapio">Ver tudo</a>
+      <div class="loja-pilulas">
+        <span>${icone("entrega")} Entrega</span>
+        <span>${icone("balcao")} Retirada</span>
+        <span>${icone("relogio")} Hoje ${hoje.abre}h às ${hoje.fecha}h</span>
       </div>
-      <div class="tabela">
-        ${destaques.map((produto, i) => `<button class="linha-destaque ${produto.foto ? "com-foto" : ""} ${Loja.esgotado(produto) ? "esgotado" : ""}" data-acao="abrir-item" data-id="${produto.id}">
-          ${produto.foto ? `<img class="linha-foto" src="${esc(produto.foto)}" alt="" loading="lazy">` : `<span class="linha-num mono">${n2(i + 1)}</span>`}
-          <span class="linha-corpo">
-            <span class="linha-nome">${esc(produto.nome)}</span>
-            <span class="linha-desc">${esc(produto.desc)}</span>
-            ${seloEstoque(produto)}
-          </span>
-          <span class="linha-preco mono">${Loja.esgotado(produto) ? "Esgotado" : temVariacaoDePreco(produto) ? `<small>a partir de</small>${moeda(menorPreco(produto))}` : rotuloPreco(produto)}</span>
+      <a class="loja-busca" href="#/cardapio" data-acao="focar-busca">${icone("busca")}<span>Buscar no cardápio</span></a>
+    </section>
+
+    <nav class="secoes-redondas" aria-label="Seções do cardápio">
+      ${SECOES.map((secao) => `<button data-acao="ver-categoria" data-cat="${secao.id}">
+        <img src="${esc(secao.foto)}" alt="" loading="lazy"><span>${esc(secao.nome)}</span>
+      </button>`).join("")}
+    </nav>
+
+    <section class="trilho-sec" aria-labelledby="h-destaques">
+      <div class="trilho-cab"><h2 id="h-destaques">Mais pedidos</h2><a href="#/cardapio">Ver cardápio</a></div>
+      <div class="trilho">
+        ${destaques.map((p) => `<button class="mini-card ${Loja.esgotado(p) ? "esgotado" : ""}" data-acao="abrir-item" data-id="${p.id}">
+          ${p.foto ? `<img src="${esc(p.foto)}" alt="" loading="lazy">` : `<span class="mini-sem-foto item-marca"><b><i>C</i></b></span>`}
+          <strong>${esc(p.nome)}</strong>
+          <span class="mini-preco">${precoCurto(p)}</span>
         </button>`).join("")}
       </div>
     </section>
 
-    <section class="bloco-sec" aria-labelledby="h-cardapio">
-      <div class="sec-cab">
-        <span class="sec-num mono">02</span>
-        <h2 id="h-cardapio">Explore o cardápio</h2>
+    ${doces.length ? `<section class="vitrine-cartao" aria-labelledby="h-vitrine">
+      <div class="vitrine-cartao-fotos">${(CASA.fotosVitrine || []).slice(0, 3).map((f) => `<img src="${esc(f)}" alt="" loading="lazy">`).join("")}</div>
+      <div class="vitrine-cartao-texto">
+        <h2 id="h-vitrine">Vitrine de doces</h2>
+        <p>${naVitrine.length ? `Hoje: ${naVitrine.map((p) => esc(p.nome)).join(", ")}` : "Muda todo dia. Veja o que tem hoje ou peça o seu."}</p>
+        <div class="vitrine-cartao-acoes">
+          <button class="botao-cheio" data-acao="ver-categoria" data-cat="doces">Ver doces</button>
+          <a class="botao-leve" href="${linkWhatsApp(`Olá! Quais doces têm na vitrine da ${CASA.nome} hoje?`)}" target="_blank" rel="noopener">${icone("whatsapp")} Perguntar</a>
+        </div>
       </div>
-      <div class="tabela">
-        ${SECOES.map((secao) => {
-          const qtd = PRODUTOS.filter((p) => secao.cats.includes(p.cat)).length;
-          return `<button class="linha-categoria com-foto linha-secao" data-acao="ver-categoria" data-cat="${secao.id}">
-            <img class="linha-foto" src="${esc(secao.foto)}" alt="" loading="lazy">
-            <span class="linha-nome">${esc(secao.nome)}<small>${esc(secao.desc)}</small></span>
-            <span class="linha-qtd">${qtd} ${qtd === 1 ? "item" : "itens"}</span>
-            <span class="linha-seta" aria-hidden="true">${icone("seta")}</span>
-          </button>`;
-        }).join("")}
-      </div>
-    </section>
-
-    ${sorvetes.length ? `<section class="cartaz" aria-labelledby="h-sorvetes">
-      <p class="cartaz-chamada">Sorvete cremoso</p>
-      <h2 id="h-sorvetes">Casquinha, cascão ou mega creme?</h2>
-      <div class="cartaz-grade">
-        <ul class="cartaz-lista">
-          ${sorvetes.map((p) => `<li><button data-acao="abrir-item" data-id="${p.id}" ${Loja.esgotado(p) ? 'class="esgotado"' : ""}>
-            <span class="cartaz-nome">${esc(p.nome)}</span>
-            <span class="cartaz-preco mono">${Loja.esgotado(p) ? "Esgotado" : moeda(menorPreco(p))}</span>
-          </button></li>`).join("")}
-        </ul>
-        ${CASA.fotoSorvete ? `<figure class="cartaz-foto"><img src="${esc(CASA.fotoSorvete)}" alt=""></figure>` : ""}
-      </div>
-      <button class="cartaz-botao" data-acao="ver-categoria" data-cat="sorvetes">Ver todos os sorvetes ${icone("seta")}</button>
     </section>` : ""}
 
-    <section class="bloco-sec" aria-labelledby="h-encomendas">
-      <div class="sec-cab">
-        <span class="sec-num mono">03</span>
-        <h2 id="h-encomendas">Festas e encomendas</h2>
-      </div>
-      <div class="encomenda-linha">
-        <p>Mini salgados sob encomenda para aniversários e comemorações. Combine a data e a quantidade direto com a casa.</p>
-        <a class="acao-contorno" href="#/encomendas">Fazer encomenda</a>
-      </div>
-    </section>
+    <a class="atalho-linha" href="#/encomendas">
+      <span class="atalho-icone">${icone("encomendas")}</span>
+      <span><strong>Festas e encomendas</strong><small>Mini salgados para aniversários e eventos</small></span>
+      <span class="atalho-seta" aria-hidden="true">${icone("seta")}</span>
+    </a>
 
-    <footer class="rodape-grande">
-      <p class="rodape-marca" aria-hidden="true">Cre<span class="marca-azul">Marie</span><span class="marca-ponto">.</span></p>
-      <dl class="rodape-dados">
-        <div><dt>Horário</dt><dd>Seg a sex, 14h às 22h<br>Sáb e dom, 8h às 22h</dd></div>
-        <div><dt>Endereço</dt><dd>${esc(CASA.endereco)}<br>${esc(CASA.complemento)}</dd></div>
-        <div><dt>WhatsApp</dt><dd><a href="${linkWhatsApp("Olá! Vim pelo cardápio digital da CreMarie.")}" target="_blank" rel="noopener">${CASA.whatsappExibicao}</a></dd></div>
-        <div><dt>Telefone</dt><dd><a href="tel:+${CASA.telefone}">${CASA.telefoneExibicao}</a></dd></div>
-        <div class="rodape-insta"><dt>Instagram</dt><dd><a href="${CASA.instagram}" target="_blank" rel="noopener">${icone("instagram")} ${esc(CASA.instagramExibicao)}</a></dd></div>
-      </dl>
-      <p class="rodape-nota">${esc(CASA.nome)} · Dourado/SP · <a class="link-dono" href="#/privacidade">Privacidade</a> · <a class="link-dono" href="#/termos">Termos de Uso</a> · <a class="link-dono" href="#/dono">Área do Proprietário</a>${typeof Instalar === "undefined" || !Instalar.disponivel() ? "" : ` · <button type="button" class="link-dono link-botao" data-instalar="abrir">Instalar o app</button>`}</p>
+    ${typeof Instalar === "undefined" ? "" : Instalar.cartao()}
+
+    <footer class="rodape-simples">
+      <p><strong>${esc(CASA.endereco)}</strong>, ${esc(CASA.complemento)}</p>
+      <p>Seg a sex, 14h às 22h · Sáb e dom, 8h às 22h</p>
+      <p class="rodape-links">
+        <a href="${CASA.mapa}" target="_blank" rel="noopener">Como chegar</a>
+        <a href="${CASA.instagram}" target="_blank" rel="noopener">Instagram</a>
+        <a href="#/privacidade">Privacidade</a>
+        <a href="#/termos">Termos</a>
+        <a href="#/dono">Área do dono</a>
+        ${typeof Instalar === "undefined" || !Instalar.disponivel() ? "" : `<button type="button" class="link-botao" data-instalar="abrir">Instalar o app</button>`}
+      </p>
     </footer>`;
   }
 
@@ -583,16 +560,16 @@
   function cardProduto(produto) {
     const consultar = produto.preco == null;
     const esgotado = Loja.esgotado(produto);
-    const preco = esgotado ? "Esgotado" : consultar ? "Consultar"
-      : temVariacaoDePreco(produto) ? `<small>a partir de</small>${moeda(menorPreco(produto))}` : moeda(produto.preco);
-    return `<article class="item-card com-foto ${esgotado ? "esgotado" : ""}" data-acao="abrir-item" data-id="${produto.id}" tabindex="0" role="button" aria-label="${esc(produto.nome)}">
-      ${produto.foto ? `<img class="item-foto" src="${esc(produto.foto)}" alt="" loading="lazy" decoding="async">` : `<span class="item-foto item-marca" aria-hidden="true"><b><i>C</i></b></span>`}
-      <div class="item-corpo">
-        <h3 class="item-nome">${esc(produto.nome)}</h3>
-        <p class="item-desc">${esc(produto.desc)}</p>
+    const preco = esgotado ? "Esgotado" : consultar ? "Consultar valor"
+      : temVariacaoDePreco(produto) ? `<small>a partir de</small> ${moeda(menorPreco(produto))}` : moeda(produto.preco);
+    return `<article class="prato ${produto.foto ? "com-foto" : ""} ${esgotado ? "esgotado" : ""}" data-acao="abrir-item" data-id="${produto.id}" tabindex="0" role="button" aria-label="${esc(produto.nome)}">
+      <div class="prato-texto">
+        <h3>${esc(produto.nome)}</h3>
+        ${produto.desc ? `<p>${esc(produto.desc)}</p>` : ""}
+        <span class="prato-preco ${consultar || esgotado ? "suave" : ""}">${preco}</span>
         ${seloEstoque(produto)}
       </div>
-      <span class="item-preco mono ${consultar ? "consultar" : ""}">${preco}</span>
+      ${produto.foto ? `<div class="prato-foto"><img src="${esc(produto.foto)}" alt="" loading="lazy" decoding="async"><span class="prato-mais" aria-hidden="true">${icone("mais")}</span></div>` : ""}
     </article>`;
   }
 
@@ -614,7 +591,7 @@
       if (!total) return "";
       const comSubtitulo = blocos.length > 1;
       return `<section class="grupo-menu" id="secao-${secao.id}">
-          <h2 class="grupo-titulo">${secao.foto ? `<img class="grupo-mini" src="${esc(secao.foto)}" alt="" loading="lazy">` : ""}<span class="sec-num mono">${n2g(i + 1)}</span><span>${esc(secao.nome)}</span><i class="regua" aria-hidden="true"></i><small class="mono">${total}</small></h2>
+          <h2 class="secao-titulo">${esc(secao.nome)}</h2>
           ${blocos.map((b) => `${comSubtitulo ? `<h3 class="sub-categoria">${esc(b.categoria.nome)}</h3>` : ""}<div class="itens-lista">${b.itens.map(cardProduto).join("")}</div>`).join("")}
         </section>`;
     }).join("");
@@ -622,28 +599,50 @@
 
   function vistaCardapio() {
     return `
-    <header class="topo-pagina">
-      <h1>Cardápio</h1>
-      <p class="topo-sub">Refeições, doces e bebidas. Item esgotado aparece marcado e não entra no pedido.</p>
-    </header>
-    <div class="busca">
-      ${icone("busca")}
-      <input id="busca-cardapio" type="search" placeholder="Buscar item ou sabor..." value="${esc(estado.busca)}" autocomplete="off" aria-label="Buscar no cardápio">
-      <button class="busca-limpar" data-acao="limpar-busca" aria-label="Limpar busca" ${estado.busca ? "" : "hidden"}>${icone("fechar")}</button>
+    <div class="menu-topo">
+      <div class="busca">
+        ${icone("busca")}
+        <input id="busca-cardapio" type="search" placeholder="Buscar no cardápio" value="${esc(estado.busca)}" autocomplete="off" aria-label="Buscar no cardápio">
+        <button class="busca-limpar" data-acao="limpar-busca" aria-label="Limpar busca" ${estado.busca ? "" : "hidden"}>${icone("fechar")}</button>
+      </div>
+      <nav class="abas-menu" aria-label="Seções do cardápio">
+        ${SECOES.map((secao, i) => `<button class="aba-menu ${i === 0 ? "ativa" : ""}" data-acao="ir-secao" data-secao="${secao.id}">${esc(secao.nome)}</button>`).join("")}
+      </nav>
     </div>
-    <div class="chips" role="group" aria-label="Filtrar por categoria">
-      ${chipCategoria("todas", "Tudo")}
-      ${SECOES.map((secao) => chipCategoria(secao.id, secao.nome)).join("")}
-    </div>
-    <div class="chips chips-preco" role="group" aria-label="Filtrar por preço">
-      ${chipPreco("todos", "Todos os preços")}
-      ${chipPreco("ate10", "Até R$ 10")}
-      ${chipPreco("10a20", "R$ 10 a R$ 20")}
-      ${chipPreco("acima20", "Acima de R$ 20")}
-    </div>
-    <p class="resultado-info" id="resultado-info">${textoResultado()}</p>
+    <p class="resultado-info" id="resultado-info" ${estado.busca.trim() ? "" : "hidden"}>${textoResultado()}</p>
     <div id="lista-produtos">${listaProdutos()}</div>`;
   }
+
+  /* Rola até a seção e marca a aba (estilo app de delivery) */
+  function irParaSecao(id, suave = true) {
+    const alvo = document.getElementById(`secao-${id}`);
+    const topo = $(".menu-topo");
+    if (!alvo) return;
+    const desconto = (topo ? topo.getBoundingClientRect().height : 0) + ($("#topo") ? $("#topo").getBoundingClientRect().height : 0) + 4;
+    scrollTo({ top: alvo.getBoundingClientRect().top + scrollY - desconto, behavior: suave ? "smooth" : "auto" });
+    marcarAba(id);
+  }
+  function marcarAba(id) {
+    $$(".aba-menu").forEach((b) => {
+      const ativa = b.dataset.secao === id;
+      b.classList.toggle("ativa", ativa);
+      if (ativa && b.parentElement) b.parentElement.scrollTo({ left: b.offsetLeft - 16, behavior: "smooth" });
+    });
+  }
+  let rolagemAgendada = false;
+  addEventListener("scroll", () => {
+    if (estado.rota !== "cardapio" || rolagemAgendada) return;
+    rolagemAgendada = true;
+    requestAnimationFrame(() => {
+      rolagemAgendada = false;
+      const topo = $(".menu-topo");
+      const limite = (topo ? topo.getBoundingClientRect().bottom : 0) + 24;
+      let atual = SECOES[0].id;
+      SECOES.forEach((x) => { const el = document.getElementById(`secao-${x.id}`); if (el && el.getBoundingClientRect().top <= limite) atual = x.id; });
+      const ativa = $(".aba-menu.ativa");
+      if (!ativa || ativa.dataset.secao !== atual) marcarAba(atual);
+    });
+  }, { passive: true });
 
   function atualizarLista() {
     const lista = $("#lista-produtos");
@@ -1315,7 +1314,7 @@
                 <span id="ficha-qtd">${ficha.qtd}</span>
                 <button data-acao="ficha-mais" aria-label="Aumentar quantidade">${icone("mais")}</button>
               </div>
-              <button class="btn btn-primario ficha-add" data-acao="adicionar-carrinho">Adicionar · <span id="ficha-total">${moeda(unitario * ficha.qtd)}</span></button>`
+              <button class="btn btn-primario ficha-add" data-acao="adicionar-carrinho"><span>Adicionar</span> <span id="ficha-total">${moeda(unitario * ficha.qtd)}</span></button>`
         }
       </footer>
     </section>`;
@@ -1488,9 +1487,19 @@
         break;
       }
       case "ver-categoria":
-        estado.filtroCategoria = (secaoDe(alvo.dataset.cat) || { id: "todas" }).id;
+        evento.preventDefault();
+        estado.filtroCategoria = "todas";
         estado.filtroPreco = "todos";
         estado.busca = "";
+        estado.irPara = (secaoDe(alvo.dataset.cat) || SECOES[0]).id;
+        if (estado.rota === "cardapio") { irParaSecao(estado.irPara); estado.irPara = null; } else ir("cardapio");
+        break;
+      case "ir-secao":
+        irParaSecao(alvo.dataset.secao);
+        break;
+      case "focar-busca":
+        evento.preventDefault();
+        estado.focarBusca = true;
         ir("cardapio");
         break;
       case "cart-mais":
