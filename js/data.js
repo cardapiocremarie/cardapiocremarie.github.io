@@ -790,6 +790,7 @@ const PRODUTOS = [
   },
   {
     id: "x-doritos",
+    foto: "assets/fotos/x-doritos.webp",
     cat: "burguer",
     nome: "X-Doritos",
     preco: 32,
