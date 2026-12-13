@@ -2,7 +2,7 @@
    Estratégia: rede primeiro (cardápio sempre atualizado quando há internet)
    e cache como reserva para uso offline. */
 
-const CACHE = "cremarie-v29";
+const CACHE = "cremarie-v30";
 const ESSENCIAIS = [
   "./",
   "./index.html",
@@ -48,6 +48,20 @@ self.addEventListener("activate", (evento) => {
 self.addEventListener("fetch", (evento) => {
   const requisicao = evento.request;
   if (requisicao.method !== "GET" || new URL(requisicao.url).hostname.endsWith(".supabase.co")) return;
+
+  /* fotos e fontes: do cache na hora (instantâneo) e atualiza em segundo plano */
+  const url = new URL(requisicao.url);
+  if (url.origin === self.location.origin && /\/assets\//.test(url.pathname)) {
+    evento.respondWith(
+      caches.open(CACHE).then(async (cache) => {
+        const guardada = await cache.match(requisicao);
+        const daRede = fetch(requisicao).then((r) => { if (r && r.ok) cache.put(requisicao, r.clone()); return r; }).catch(() => guardada);
+        if (guardada) { evento.waitUntil(daRede); return guardada; }
+        return daRede;
+      })
+    );
+    return;
+  }
 
   evento.respondWith(
     fetch(requisicao, new URL(requisicao.url).origin === self.location.origin ? { cache: "no-cache" } : {})

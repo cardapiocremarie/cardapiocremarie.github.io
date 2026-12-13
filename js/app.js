@@ -19,6 +19,17 @@
   const produtoPorId = (id) => PRODUTOS.find((p) => p.id === id);
   const categoriaPorId = (id) => CATEGORIAS.find((c) => c.id === id);
   /* seção (Refeições, Doces, Bebidas) de uma categoria; aceita também o id da própria seção */
+  /* miniatura leve (320px) para listas e cartões; a foto grande fica só no item aberto */
+  const mini = (url) => (/^assets\/fotos\/[a-z0-9-]+\.webp$/.test(url || "") ? url.replace("assets/fotos/", "assets/fotos/p/") : url);
+  /* deixa as miniaturas já baixadas e decodificadas na memória: trocar de aba não pisca */
+  const imagensProntas = [];
+  function aquecerImagens() {
+    const urls = new Set();
+    PRODUTOS.forEach((p) => p.foto && urls.add(mini(p.foto)));
+    SECOES.forEach((x) => urls.add(mini(x.foto)));
+    (CASA.fotosVitrine || []).forEach((f) => urls.add(mini(f)));
+    urls.forEach((u) => { if (imagensProntas.some((x) => x.getAttribute("src") === u)) return; const im = new Image(); im.src = u; if (im.decode) im.decode().catch(() => {}); imagensProntas.push(im); });
+  }
   const n2g = (n) => String(n).padStart(2, "0");
   const secaoDe = (id) => SECOES.find((x) => x.id === id) || SECOES.find((x) => x.cats.includes(id)) || null;
   function categoriaDoProduto(produto) {
@@ -690,7 +701,7 @@
 
     <nav class="secoes-redondas" aria-label="Seções do cardápio">
       ${SECOES.map((secao) => `<button data-acao="ver-categoria" data-cat="${secao.id}">
-        <img src="${esc(secao.foto)}" alt="" loading="lazy"><span>${esc(secao.nome)}</span>
+        <img src="${esc(mini(secao.foto))}" alt=""><span>${esc(secao.nome)}</span>
       </button>`).join("")}
     </nav>
 
@@ -698,7 +709,7 @@
       <div class="trilho-cab"><h2 id="h-destaques">Mais pedidos</h2><a href="#/cardapio">Ver cardápio</a></div>
       <div class="trilho">
         ${destaques.map((p) => `<button class="mini-card ${Loja.esgotado(p) ? "esgotado" : ""}" data-acao="abrir-item" data-id="${p.id}">
-          ${p.foto ? `<img src="${esc(p.foto)}" alt="" loading="lazy">` : `<span class="mini-sem-foto item-marca"><b><i>C</i></b></span>`}
+          ${p.foto ? `<img src="${esc(mini(p.foto))}" alt="">` : `<span class="mini-sem-foto item-marca"><b><i>C</i></b></span>`}
           <strong>${esc(p.nome)}</strong>
           <span class="mini-preco">${precoCurto(p)}</span>
         </button>`).join("")}
@@ -706,7 +717,7 @@
     </section>
 
     ${doces.length ? `<section class="vitrine-cartao" aria-labelledby="h-vitrine">
-      <div class="vitrine-cartao-fotos">${(CASA.fotosVitrine || []).slice(0, 3).map((f) => `<img src="${esc(f)}" alt="" loading="lazy">`).join("")}</div>
+      <div class="vitrine-cartao-fotos">${(CASA.fotosVitrine || []).slice(0, 3).map((f) => `<img src="${esc(mini(f))}" alt="">`).join("")}</div>
       <div class="vitrine-cartao-texto">
         <h2 id="h-vitrine">Vitrine de doces</h2>
         <p>${naVitrine.length ? `Hoje: ${naVitrine.map((p) => esc(p.nome)).join(", ")}` : "Muda todo dia. Veja o que tem hoje ou peça o seu."}</p>
@@ -813,7 +824,7 @@
         <span class="prato-preco ${consultar || esgotado ? "suave" : ""}">${preco}</span>
         ${seloEstoque(produto)}
       </div>
-      ${produto.foto ? `<div class="prato-foto"><img src="${esc(produto.foto)}" alt="" loading="lazy" decoding="async"><span class="prato-mais" aria-hidden="true">${icone("mais")}</span></div>` : ""}
+      ${produto.foto ? `<div class="prato-foto"><img src="${esc(mini(produto.foto))}" alt=""><span class="prato-mais" aria-hidden="true">${icone("mais")}</span></div>` : ""}
     </article>`;
   }
 
@@ -1019,7 +1030,7 @@
       : "";
     return `<li class="cart-item">
       <div class="cart-item-topo">
-        <div class="cart-item-arte">${item.foto ? `<img class="midia-foto" src="${esc(item.foto)}" alt="" loading="lazy">` : arte(item.arte, hashSimples(item.uid))}</div>
+        <div class="cart-item-arte">${item.foto ? `<img class="midia-foto" src="${esc(mini(item.foto))}" alt="">` : arte(item.arte, hashSimples(item.uid))}</div>
         <div class="cart-item-info">
           <h3>${item.qtd}x ${esc(item.nome)}</h3>
           ${opcoes ? `<p class="cart-opcoes">${esc(opcoes)}</p>` : ""}
@@ -1117,6 +1128,7 @@
   async function atualizarLoja() {
     try { await Loja.carregar(); } catch (erro) { return; }
     conferirCarrinho();
+    aquecerImagens();
     const foco = document.activeElement;
     if (estado.ficha || estado.rota === "dono" || (foco && foco.matches("input, textarea"))) return;
     render();
@@ -1952,6 +1964,7 @@
   });
 
   if (Conta.logado) { preencherComConta(); aoAbrirConta(); }
+  (window.requestIdleCallback || ((f) => setTimeout(f, 600)))(aquecerImagens);
 
   window.addEventListener("hashchange", () => {
     fecharFicha(false);
