@@ -2947,3 +2947,60 @@ body.com-aviso .zap-flutuante { bottom: calc(var(--nav-altura) + env(safe-area-i
 .vazio-icone { border-radius: 50% !important; border: 0 !important; background: var(--sup); }
 .campo-rotulo, .resumo-caixa h2, .app-finalizar h2 { text-transform: none !important; letter-spacing: 0 !important; }
 .stepper { border-radius: 12px !important; border-color: var(--linha) !important; }
+
+/* =====================================================================
+   Vidro líquido (Liquid Glass) nas barras e botões.
+   O expo-glass-effect só existe em app nativo iOS (React Native); aqui,
+   num app web, o mesmo efeito é feito com CSS: desfoque do que está atrás,
+   fundo translúcido, borda de luz e brilho no topo.
+   ===================================================================== */
+:root {
+  --nav-altura: 76px;               /* 64px da barra + 12px de respiro: a barra flutua */
+  --vidro: rgba(30, 33, 40, 0.42);
+  --vidro-forte: rgba(30, 33, 40, 0.62);
+  --vidro-borda: rgba(255, 255, 255, 0.16);
+  --vidro-luz: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+  --vidro-sombra: 0 10px 30px -8px rgba(0, 0, 0, 0.65);
+  --vidro-filtro: blur(22px) saturate(180%);
+}
+.topbar, .menu-topo, .bottom-nav, .cart-bar-link, .status-pilula, .topbar-app .topbar-dono,
+.loja-pilulas span, .botao-cheio, .botao-leve, .btn, .ficha-add, .ficha-fechar, .stepper, .zap-balao, .prato-mais, .aviso-privacidade {
+  -webkit-backdrop-filter: var(--vidro-filtro);
+  backdrop-filter: var(--vidro-filtro);
+}
+/* barras */
+.topbar { background: rgba(0, 0, 0, 0.55) !important; border-bottom: 1px solid var(--vidro-borda) !important; box-shadow: var(--vidro-luz); }
+.menu-topo { background: rgba(0, 0, 0, 0.55) !important; border-bottom: 1px solid var(--vidro-borda) !important; }
+.bottom-nav { bottom: calc(12px + env(safe-area-inset-bottom)) !important; width: min(calc(var(--max) - 24px), calc(100% - 24px)) !important; border-radius: 28px !important; overflow: hidden; background: var(--vidro-forte) !important; border: 1px solid var(--vidro-borda) !important; box-shadow: var(--vidro-luz), var(--vidro-sombra); padding-bottom: 0 !important; }
+.bottom-nav::before { content: ""; position: absolute; inset: 0 0 50% 0; background: linear-gradient(180deg, rgba(255,255,255,0.10), transparent); pointer-events: none; border-radius: 28px 28px 0 0 !important; }
+.nav-item { min-height: 64px !important; }
+.nav-item.ativo::before { top: 6px !important; bottom: 6px !important; left: 8% !important; right: 8% !important; height: auto !important; border-radius: 20px !important; background: rgba(43, 184, 194, 0.16) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,0.18); }
+.nav-item.ativo { color: var(--morango-forte) !important; }
+.cart-bar { bottom: calc(var(--nav-altura) + env(safe-area-inset-bottom) + 8px) !important; }
+.cart-bar-link { border-radius: 22px !important; background: rgba(18, 62, 112, 0.62) !important; border: 1px solid rgba(156, 197, 236, 0.28) !important; box-shadow: var(--vidro-luz), var(--vidro-sombra) !important; }
+/* pílulas */
+.status-pilula, .topbar-app .topbar-dono, .loja-pilulas span { background: var(--vidro) !important; border: 1px solid var(--vidro-borda) !important; box-shadow: var(--vidro-luz); }
+/* botões: turquesa em vidro colorido, secundários em vidro escuro */
+.botao-cheio, .btn-primario, .ficha-add { background: linear-gradient(180deg, rgba(95, 211, 219, 0.92), rgba(43, 184, 194, 0.82)) !important; color: #00191b !important; border: 1px solid rgba(255, 255, 255, 0.35) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), inset 0 -2px 6px rgba(0, 60, 64, 0.25), 0 8px 22px -8px rgba(43, 184, 194, 0.6) !important; }
+.botao-leve, .btn:not(.btn-primario):not(.btn-whats), .stepper, .ficha-fechar { background: var(--vidro) !important; border: 1px solid var(--vidro-borda) !important; box-shadow: var(--vidro-luz) !important; color: var(--tinta) !important; }
+.btn-whats { border: 1px solid rgba(255,255,255,0.3) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 8px 22px -8px rgba(37, 211, 102, 0.55) !important; }
+.prato-mais { background: linear-gradient(180deg, rgba(95, 211, 219, 0.95), rgba(43, 184, 194, 0.85)) !important; border: 1px solid rgba(255,255,255,0.45) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 4px 12px rgba(0,0,0,0.5) !important; }
+.zap-balao { background: rgba(247, 244, 238, 0.82) !important; border: 1px solid rgba(255,255,255,0.6); box-shadow: inset 0 1px 0 #fff, var(--vidro-sombra) !important; }
+.zap-balao::after { background: rgba(247, 244, 238, 0.82) !important; }
+.zap-botao { box-shadow: inset 0 1px 0 rgba(255,255,255,0.5), 0 10px 24px -8px rgba(0,0,0,0.8), 0 0 0 3px rgba(37, 211, 102, 0.22) !important; }
+.aviso-privacidade { background: var(--vidro-forte) !important; border-radius: 18px !important; box-shadow: var(--vidro-luz), var(--vidro-sombra) !important; }
+/* toque: o vidro "afunda" um pouco */
+.botao-cheio:active, .botao-leve:active, .btn:active, .ficha-add:active, .cart-bar-link:active, .nav-item:active { transform: scale(0.97); transition: transform 0.12s ease; }
+/* sem suporte a desfoque: fundo sólido para manter a leitura */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .topbar, .menu-topo { background: #000 !important; }
+  .bottom-nav, .aviso-privacidade { background: #1b1e24 !important; }
+  .cart-bar-link { background: var(--mirtilo-fundo) !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .topbar, .menu-topo { background: #000 !important; }
+  .bottom-nav { background: #1b1e24 !important; }
+}
+.cart-bar-link .mono, .cart-bar-texto { font-family: inherit !important; letter-spacing: 0 !important; }
+.nav-badge { border-radius: 999px !important; }
+#toast, .toast { background: rgba(247, 244, 238, 0.85) !important; -webkit-backdrop-filter: var(--vidro-filtro); backdrop-filter: var(--vidro-filtro); border: 1px solid rgba(255,255,255,0.6) !important; box-shadow: inset 0 1px 0 #fff, var(--vidro-sombra) !important; border-radius: 16px !important; }
