@@ -18,6 +18,9 @@
 
   const produtoPorId = (id) => PRODUTOS.find((p) => p.id === id);
   const categoriaPorId = (id) => CATEGORIAS.find((c) => c.id === id);
+  /* seção (Refeições, Doces, Bebidas) de uma categoria; aceita também o id da própria seção */
+  const n2g = (n) => String(n).padStart(2, "0");
+  const secaoDe = (id) => SECOES.find((x) => x.id === id) || SECOES.find((x) => x.cats.includes(id)) || null;
   function categoriaDoProduto(produto) {
     return categoriaPorId(produto.cat) || { nome: "Cardápio", arte: "cafe" };
   }
@@ -464,11 +467,11 @@
         <h2 id="h-cardapio">Explore o cardápio</h2>
       </div>
       <div class="tabela">
-        ${CATEGORIAS.map((categoria, i) => {
-          const qtd = PRODUTOS.filter((p) => p.cat === categoria.id).length;
-          return `<button class="linha-categoria ${categoria.foto ? "com-foto" : ""}" data-acao="ver-categoria" data-cat="${categoria.id}">
-            ${categoria.foto ? `<img class="linha-foto" src="${esc(categoria.foto)}" alt="" loading="lazy">` : `<span class="linha-num mono">${n2(i + 1)}</span>`}
-            <span class="linha-nome">${esc(categoria.nome)}</span>
+        ${SECOES.map((secao) => {
+          const qtd = PRODUTOS.filter((p) => secao.cats.includes(p.cat)).length;
+          return `<button class="linha-categoria com-foto linha-secao" data-acao="ver-categoria" data-cat="${secao.id}">
+            <img class="linha-foto" src="${esc(secao.foto)}" alt="" loading="lazy">
+            <span class="linha-nome">${esc(secao.nome)}<small>${esc(secao.desc)}</small></span>
             <span class="linha-qtd">${qtd} ${qtd === 1 ? "item" : "itens"}</span>
             <span class="linha-seta" aria-hidden="true">${icone("seta")}</span>
           </button>`;
@@ -540,7 +543,7 @@
   function produtosFiltrados() {
     const busca = normalizar(estado.busca.trim());
     return PRODUTOS.filter((produto) => {
-      if (estado.filtroCategoria !== "todas" && produto.cat !== estado.filtroCategoria) return false;
+      if (estado.filtroCategoria !== "todas" && (secaoDe(produto.cat) || {}).id !== estado.filtroCategoria) return false;
       if (estado.filtroPreco !== "todos") {
         if (produto.preco == null) return false;
         const valor = produto.preco;
@@ -603,25 +606,25 @@
         <button class="btn btn-contorno" data-acao="limpar-filtros">Limpar filtros</button>
       </div>`;
     }
-    return CATEGORIAS.map((categoria) => ({
-      categoria,
-      itens: lista.filter((produto) => produto.cat === categoria.id)
-    }))
-      .filter((grupo) => grupo.itens.length)
-      .map(
-        ({ categoria, itens }) => `<section class="grupo-menu">
-          <h2 class="grupo-titulo">${categoria.foto ? `<img class="grupo-mini" src="${esc(categoria.foto)}" alt="" loading="lazy">` : ""}<span class="sec-num mono">${String(CATEGORIAS.indexOf(categoria) + 1).padStart(2, "0")}</span><span>${esc(categoria.nome)}</span><i class="regua" aria-hidden="true"></i><small class="mono">${itens.length}</small></h2>
-          <div class="itens-lista">${itens.map(cardProduto).join("")}</div>
-        </section>`
-      )
-      .join("");
+    return SECOES.map((secao, i) => {
+      const blocos = secao.cats
+        .map((id) => ({ categoria: categoriaPorId(id), itens: lista.filter((produto) => produto.cat === id) }))
+        .filter((b) => b.categoria && b.itens.length);
+      const total = blocos.reduce((n, b) => n + b.itens.length, 0);
+      if (!total) return "";
+      const comSubtitulo = blocos.length > 1;
+      return `<section class="grupo-menu" id="secao-${secao.id}">
+          <h2 class="grupo-titulo">${secao.foto ? `<img class="grupo-mini" src="${esc(secao.foto)}" alt="" loading="lazy">` : ""}<span class="sec-num mono">${n2g(i + 1)}</span><span>${esc(secao.nome)}</span><i class="regua" aria-hidden="true"></i><small class="mono">${total}</small></h2>
+          ${blocos.map((b) => `${comSubtitulo ? `<h3 class="sub-categoria">${esc(b.categoria.nome)}</h3>` : ""}<div class="itens-lista">${b.itens.map(cardProduto).join("")}</div>`).join("")}
+        </section>`;
+    }).join("");
   }
 
   function vistaCardapio() {
     return `
     <header class="topo-pagina">
       <h1>Cardápio</h1>
-      <p class="topo-sub">Cafés, doces, sorvetes, lanches e almoço. Item esgotado aparece marcado e não entra no pedido.</p>
+      <p class="topo-sub">Refeições, doces e bebidas. Item esgotado aparece marcado e não entra no pedido.</p>
     </header>
     <div class="busca">
       ${icone("busca")}
@@ -630,7 +633,7 @@
     </div>
     <div class="chips" role="group" aria-label="Filtrar por categoria">
       ${chipCategoria("todas", "Tudo")}
-      ${CATEGORIAS.map((categoria) => chipCategoria(categoria.id, categoria.nome)).join("")}
+      ${SECOES.map((secao) => chipCategoria(secao.id, secao.nome)).join("")}
     </div>
     <div class="chips chips-preco" role="group" aria-label="Filtrar por preço">
       ${chipPreco("todos", "Todos os preços")}
@@ -1485,7 +1488,7 @@
         break;
       }
       case "ver-categoria":
-        estado.filtroCategoria = alvo.dataset.cat;
+        estado.filtroCategoria = (secaoDe(alvo.dataset.cat) || { id: "todas" }).id;
         estado.filtroPreco = "todos";
         estado.busca = "";
         ir("cardapio");

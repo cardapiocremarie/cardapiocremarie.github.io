@@ -61,7 +61,15 @@ const CATEGORIAS = [
   { id: "frappuccino", nome: "Frappuccino", arte: "frappuccino" , foto: "assets/fotos/cat-frappuccino.webp" },
   { id: "milkshake", nome: "Milk Shake", arte: "milkshake" , foto: "assets/fotos/cat-milkshake.webp" },
   { id: "vitaminas", nome: "Vitaminas, Sodas, Chás e Sucos", arte: "suco" , foto: "assets/fotos/cat-vitaminas.webp" },
-  { id: "bebidas", nome: "Bebidas", arte: "bebida", foto: "assets/fotos/cat-bebidas.webp" }
+  { id: "bebidas", nome: "Refrigerantes, Águas e Cervejas", arte: "bebida", foto: "assets/fotos/cat-bebidas.webp" }
+];
+
+/* O cliente vê só 3 seções. As categorias acima continuam existindo por dentro
+   (painel do dono, vitrine) e aparecem como subtítulos dentro de cada seção. */
+const SECOES = [
+  { id: "refeicoes", nome: "Refeições", desc: "Almoço, lanches, pães e omeletes", foto: "assets/fotos/cat-almoco.webp", cats: ["almoco", "lanches", "bolos"] },
+  { id: "doces", nome: "Doces", desc: "Vitrine de doces e sorvetes", foto: "assets/fotos/cat-doces.webp", cats: ["doces", "sorvetes"] },
+  { id: "bebidas", nome: "Bebidas", desc: "Cafés, chocolates, milk shakes, sucos e geladas", foto: "assets/fotos/cat-cappuccino.webp", cats: ["cafe", "cappuccino", "chocolates", "frappuccino", "milkshake", "vitaminas", "bebidas"] }
 ];
 
 const ADICIONAIS = [
