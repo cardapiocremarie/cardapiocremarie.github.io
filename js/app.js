@@ -351,13 +351,93 @@
     $("#bottom-nav").innerHTML = `<div class="bottom-nav-inner">${itens
       .map(([r, rotulo, ic]) => {
         const ativo = estaAtivo(r);
-        return `<a class="nav-item ${ativo ? "ativo" : ""}" href="#/${r}" ${ativo ? 'aria-current="page"' : ""}>
+        return `<a class="nav-item ${ativo ? "ativo" : ""}" href="#/${r}" draggable="false" ${ativo ? 'aria-current="page"' : ""}>
           <span class="nav-icone">${icone(ic)}${r === "carrinho" && quantidade ? `<span class="nav-badge">${quantidade}</span>` : ""}</span>
           <span class="nav-rotulo">${rotulo}</span>
         </a>`;
       })
-      .join("")}</div>`;
+      .join("")}<span class="nav-bolha" aria-hidden="true"></span></div>`;
+    posicionarBolha(itens.findIndex(([r]) => estaAtivo(r)));
   }
+
+  /* Bolha de vidro da barra de baixo: desliza entre as abas e acompanha o dedo
+     quando a pessoa arrasta em cima da barra (como no iOS novo). */
+  let bolhaIndice = -1;
+  function larguraAba() {
+    const inner = $(".bottom-nav-inner");
+    return inner ? inner.clientWidth / 5 : 0;
+  }
+  function moverBolha(x, animar) {
+    const bolha = $(".nav-bolha");
+    if (!bolha) return;
+    bolha.classList.toggle("sem-animacao", !animar);
+    bolha.style.transform = `translateX(${x}px)`;
+  }
+  function posicionarBolha(indice) {
+    const bolha = $(".nav-bolha");
+    if (!bolha) return;
+    if (indice < 0) { bolha.style.opacity = "0"; bolhaIndice = -1; return; }
+    bolha.style.opacity = "1";
+    const w = larguraAba();
+    if (bolhaIndice >= 0 && bolhaIndice !== indice) {
+      moverBolha(bolhaIndice * w, false);
+      requestAnimationFrame(() => requestAnimationFrame(() => moverBolha(indice * w, true)));
+    } else moverBolha(indice * w, false);
+    bolhaIndice = indice;
+  }
+  (() => {
+    const nav = $("#bottom-nav");
+    if (!nav) return;
+    let arrastando = false, moveu = false, inicioX = 0;
+    const indiceNoX = (clienteX) => {
+      const inner = $(".bottom-nav-inner");
+      if (!inner) return 0;
+      const r = inner.getBoundingClientRect();
+      return Math.max(0, Math.min(4, Math.floor(((clienteX - r.left) / r.width) * 5)));
+    };
+    const seguir = (clienteX) => {
+      const inner = $(".bottom-nav-inner");
+      if (!inner) return;
+      const r = inner.getBoundingClientRect(), w = r.width / 5;
+      const x = Math.max(0, Math.min(r.width - w, clienteX - r.left - w / 2));
+      moverBolha(x, false);
+      const alvo = indiceNoX(clienteX);
+      $$(".nav-item").forEach((el, i) => el.classList.toggle("sob-dedo", i === alvo));
+    };
+    nav.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      arrastando = true; moveu = false; inicioX = e.clientX;
+      try { nav.setPointerCapture(e.pointerId); } catch (erro) { /* ok */ }
+      $(".nav-bolha")?.classList.add("apertada");
+    });
+    nav.addEventListener("pointermove", (e) => {
+      if (!arrastando) return;
+      if (!moveu && Math.abs(e.clientX - inicioX) < 8) return;
+      moveu = true;
+      seguir(e.clientX);
+    });
+    const soltar = (e) => {
+      if (!arrastando) return;
+      arrastando = false;
+      $(".nav-bolha")?.classList.remove("apertada");
+      $$(".nav-item.sob-dedo").forEach((el) => el.classList.remove("sob-dedo"));
+      if (!moveu) return;
+      const i = indiceNoX(e.clientX);
+      const link = $$(".nav-item")[i];
+      moverBolha(i * larguraAba(), true);
+      if (link) {
+        const destino = link.getAttribute("href");
+        if (location.hash !== destino) location.hash = destino;
+        else posicionarBolha(i);
+      }
+    };
+    nav.addEventListener("pointerup", soltar);
+    nav.addEventListener("dragstart", (e) => e.preventDefault());
+    nav.addEventListener("pointercancel", () => { arrastando = false; $(".nav-bolha")?.classList.remove("apertada"); if (bolhaIndice >= 0) moverBolha(bolhaIndice * larguraAba(), true); });
+    /* depois de arrastar, o toque não vira clique */
+    nav.addEventListener("click", (e) => { if (moveu) { e.preventDefault(); moveu = false; } }, true);
+    addEventListener("resize", () => { if (bolhaIndice >= 0) moverBolha(bolhaIndice * larguraAba(), false); });
+  })();
 
   /* Botão flutuante do WhatsApp com o balão "Fale conosco".
      Sobe quando a barra do carrinho aparece, para não ficar por cima dela. */

@@ -3004,3 +3004,15 @@ body.com-aviso .zap-flutuante { bottom: calc(var(--nav-altura) + env(safe-area-i
 .cart-bar-link .mono, .cart-bar-texto { font-family: inherit !important; letter-spacing: 0 !important; }
 .nav-badge { border-radius: 999px !important; }
 #toast, .toast { background: rgba(247, 244, 238, 0.85) !important; -webkit-backdrop-filter: var(--vidro-filtro); backdrop-filter: var(--vidro-filtro); border: 1px solid rgba(255,255,255,0.6) !important; box-shadow: inset 0 1px 0 #fff, var(--vidro-sombra) !important; border-radius: 16px !important; }
+
+/* Bolha de vidro da barra de baixo (acompanha o dedo) */
+.bottom-nav { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.bottom-nav-inner { position: relative; padding: 0 !important; }
+.nav-item.ativo::before { display: none !important; }
+.nav-item { position: relative; z-index: 1; -webkit-tap-highlight-color: transparent; }
+.nav-bolha { position: absolute; z-index: 0; top: 6px; bottom: 6px; left: 0; width: 20%; pointer-events: none; transition: transform 0.38s cubic-bezier(0.3, 1.3, 0.5, 1), opacity 0.2s; }
+.nav-bolha::before { content: ""; position: absolute; inset: 0 5%; border-radius: 22px !important; background: rgba(43, 184, 194, 0.18); border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), inset 0 -1px 0 rgba(255,255,255,0.05), 0 6px 16px -6px rgba(0,0,0,0.6); transition: transform 0.2s ease, background 0.2s; }
+.nav-bolha.sem-animacao { transition: opacity 0.2s; }
+.nav-bolha.apertada::before { transform: scale(1.1, 1.06); background: rgba(43, 184, 194, 0.26); }
+.nav-item.sob-dedo { color: var(--morango-forte) !important; }
+@media (prefers-reduced-motion: reduce) { .nav-bolha { transition: opacity 0.2s; } }
