@@ -107,3 +107,6 @@ begin
 end $$;
 revoke execute on function public.excluir_minha_conta() from public, anon;
 grant execute on function public.excluir_minha_conta() to authenticated;
+
+-- número da casa separado da rua (dez/2026)
+alter table public.clientes add column if not exists numero text not null default '' check (length(numero) <= 10);

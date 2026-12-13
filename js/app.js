@@ -140,7 +140,7 @@
   const estado = {
     rota: "inicio",
     carrinho: lerStorage(CHAVES.carrinho, []),
-    cliente: Object.assign({ nome: "", telefone: "", endereco: "", bairro: "", referencia: "" }, clienteSalvo || {}),
+    cliente: Object.assign({ nome: "", telefone: "", endereco: "", numero: "", bairro: "", referencia: "" }, clienteSalvo || {}),
     modo: lerStorage(CHAVES.modo, "retirada") === "entrega" ? "entrega" : "retirada",
     pagamento: "pix",
     trocoAtivo: false,
@@ -280,6 +280,9 @@
     }
     const p = Conta.perfil || {};
     const pedidos = contaEstado.pedidos;
+    const completo = !!(p.nome && p.telefone && p.endereco && p.numero && p.bairro);
+    const r = contaEstado.rascunho || {};
+    const editando = contaEstado.editando || !completo;
     const nomesStatus = { recebido: "Recebido", preparo: "Em preparo", caminho: "A caminho", entregue: "Entregue", cancelado: "Cancelado" };
     return `<section class="conta">
       <div class="conta-perfil">
@@ -291,16 +294,25 @@
         <div class="avatar-grade">${Object.entries(AVATARES).map(([id, ic]) => `<button class="avatar-opcao ${p.avatar === "icone:" + id ? "ativo" : ""}" data-acao="conta-icone" data-icone="${id}" aria-label="${ic.nome}">${avatarHTML({ avatar: "icone:" + id })}</button>`).join("")}</div>
         <label class="btn btn-secundario btn-bloco conta-foto">${icone("mais")} Usar foto da galeria<input type="file" accept="image/*" id="conta-arquivo" hidden></label>
       </div>` : ""}
-      <form class="conta-form conta-dados" data-form="conta-dados" novalidate>
-        <h2 class="conta-sec">Seus dados</h2>
+      ${editando ? `<form class="conta-form conta-dados" data-form="conta-dados" novalidate>
+        <div class="conta-sec-linha"><h2 class="conta-sec">Seus dados</h2>${completo ? `<button type="button" class="conta-cancelar" data-acao="conta-editar-fechar">Cancelar</button>` : ""}</div>
         <p class="mini">Usamos para preencher seus pedidos automaticamente.</p>
-        <label class="campo"><span class="campo-rotulo">Nome</span><input id="perfil-nome" value="${esc(p.nome || "")}" maxlength="80" autocomplete="name"></label>
-        <label class="campo"><span class="campo-rotulo">WhatsApp</span><input id="perfil-telefone" value="${esc(p.telefone || "")}" inputmode="tel" maxlength="20" placeholder="(16) 99999-9999" autocomplete="tel"></label>
-        <label class="campo"><span class="campo-rotulo">Endereço de entrega</span><input id="perfil-endereco" value="${esc(p.endereco || "")}" maxlength="300" placeholder="Rua, número" autocomplete="street-address"></label>
-        <label class="campo"><span class="campo-rotulo">Bairro</span><input id="perfil-bairro" value="${esc(p.bairro || "")}" maxlength="80"></label>
-        <label class="campo"><span class="campo-rotulo">Referência</span><input id="perfil-referencia" value="${esc(p.referencia || "")}" maxlength="140" placeholder="Ex.: próximo à praça"></label>
+        <label class="campo"><span class="campo-rotulo">Nome</span><input id="perfil-nome" value="${esc(r.nome ?? p.nome ?? "")}" maxlength="80" autocomplete="name"></label>
+        <label class="campo"><span class="campo-rotulo">WhatsApp</span><input id="perfil-telefone" value="${esc(r.telefone ?? p.telefone ?? "")}" inputmode="tel" maxlength="20" placeholder="(16) 99999-9999" autocomplete="tel"></label>
+        <div class="campos-linha">
+          <label class="campo"><span class="campo-rotulo">Rua</span><input id="perfil-endereco" value="${esc(r.endereco ?? p.endereco ?? "")}" maxlength="300" placeholder="Nome da rua" autocomplete="address-line1"></label>
+          <label class="campo campo-numero"><span class="campo-rotulo">Número</span><input id="perfil-numero" value="${esc(r.numero ?? p.numero ?? "")}" maxlength="10" placeholder="Nº" inputmode="numeric"></label>
+        </div>
+        <label class="campo"><span class="campo-rotulo">Bairro</span><input id="perfil-bairro" value="${esc(r.bairro ?? p.bairro ?? "")}" maxlength="80"></label>
+        <label class="campo"><span class="campo-rotulo">Referência <small>(opcional)</small></span><input id="perfil-referencia" value="${esc(r.referencia ?? p.referencia ?? "")}" maxlength="140" placeholder="Ex.: próximo à praça"></label>
+        ${contaEstado.erro ? `<p class="erro-geral">${esc(contaEstado.erro)}</p>` : ""}
         <button type="submit" class="btn btn-primario btn-bloco" ${contaEstado.ocupado ? "disabled" : ""}>${contaEstado.ocupado ? "Salvando..." : "Salvar dados"}</button>
-      </form>
+      </form>` : `<button class="conta-linha" data-acao="conta-editar">
+        <span class="conta-linha-icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
+        <span><strong>Alterar dados</strong><small>${esc([mascaraTelefone(p.telefone || ""), [p.endereco, p.numero].filter(Boolean).join(", "), p.bairro].filter(Boolean).join(" · "))}</small></span>
+        <span class="conta-linha-seta" aria-hidden="true">${icone("seta")}</span>
+      </button>`}
+      ${mensagemDaCasa(p, pedidos)}
       <h2 class="conta-sec">Meus pedidos</h2>
       ${pedidos == null ? `<p class="mini">Carregando...</p>` : !pedidos.length ? `<p class="mini">Você ainda não fez pedidos com esta conta.</p>` : `<ul class="meus-pedidos">${pedidos.map((x) => `<li>
           <div><strong>Pedido #${x.numero}</strong><span>${new Date(x.criado_em).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })} · ${(x.itens || []).map((i) => `${i.qtd}x ${esc(i.nome)}`).join(", ")}</span></div>
@@ -314,11 +326,26 @@
       </div>
     </section>`;
   }
+  /* recado da CreMarie: quem já pediu ganha um "pedir de novo"; quem nunca pediu, um convite */
+  function mensagemDaCasa(p, pedidos) {
+    if (pedidos == null) return "";
+    const primeiro = esc(((p && p.nome) || "").split(" ")[0]);
+    const ultimo = pedidos[0] && pedidos[0].itens && pedidos[0].itens[0] ? pedidos[0].itens[0].nome : "";
+    const texto = pedidos.length
+      ? `${primeiro ? `${primeiro}, que` : "Que"} bom ter você de volta! ${ultimo ? `Que tal repetir o ${esc(ultimo)} hoje? ` : ""}Tem doce novo na vitrine todo dia.`
+      : `${primeiro ? `Oi, ${primeiro}! ` : ""}Qual vai ser o pedido de hoje? Tem café fresquinho e doce novo na vitrine esperando por você.`;
+    return `<div class="recado-casa">
+      <img src="assets/logo-faixa.webp" alt="" class="recado-logo">
+      <div><p class="recado-de">CreMarie</p><p>${texto}</p>
+      <a class="botao-cheio recado-botao" href="#/cardapio">${pedidos.length ? "Pedir de novo" : "Fazer meu pedido"}</a></div>
+    </div>`;
+  }
+
   /* preenche o pedido com os dados da conta (sem apagar o que a pessoa já digitou) */
   function preencherComConta() {
     const p = Conta.perfil;
     if (!p) return;
-    ["nome", "telefone", "endereco", "bairro", "referencia"].forEach((k) => { if (!estado.cliente[k] && p[k]) estado.cliente[k] = p[k]; });
+    ["nome", "telefone", "endereco", "numero", "bairro", "referencia"].forEach((k) => { if (!estado.cliente[k] && p[k]) estado.cliente[k] = p[k]; });
     salvarCliente();
   }
   async function aoAbrirConta() {
@@ -359,11 +386,17 @@
         return;
       }
       const v = (id) => ($(`#perfil-${id}`) || {}).value.trim();
-      const dados = { nome: v("nome"), telefone: v("telefone"), endereco: v("endereco"), bairro: v("bairro"), referencia: v("referencia") };
+      const dados = { nome: v("nome"), telefone: v("telefone"), endereco: v("endereco"), numero: v("numero"), bairro: v("bairro"), referencia: v("referencia") };
+      contaEstado.rascunho = dados;
+      const falta = !dados.nome ? "seu nome" : dados.telefone.replace(/\D/g, "").length < 10 ? "um WhatsApp com DDD" : !dados.endereco ? "a rua" : !dados.numero ? "o número da casa (ou s/n)" : !dados.bairro ? "o bairro" : "";
+      if (falta) throw new Error(`Preencha ${falta}.`);
       render();
       await Conta.salvarPerfil(dados);
       Object.assign(estado.cliente, dados); salvarCliente();
+      contaEstado.editando = false;
+      contaEstado.rascunho = null;
       mostrarToast("Dados salvos.");
+      scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) {
       contaEstado.erro = e.message;
       if (tipo !== "conta") mostrarToast(e.message);
@@ -1160,11 +1193,18 @@
         ${
           modo === "entrega"
             ? `<div class="campos">
-                <label class="campo">
-                  <span class="campo-rotulo">Endereço</span>
-                  <input class="${classeErro("endereco")}" data-campo="endereco" value="${esc(cliente.endereco)}" placeholder="Rua, número" autocomplete="street-address">
-                  ${mensagemErro("endereco")}
-                </label>
+                <div class="campos-linha">
+                  <label class="campo">
+                    <span class="campo-rotulo">Rua</span>
+                    <input class="${classeErro("endereco")}" data-campo="endereco" value="${esc(cliente.endereco)}" placeholder="Nome da rua" autocomplete="address-line1">
+                    ${mensagemErro("endereco")}
+                  </label>
+                  <label class="campo campo-numero">
+                    <span class="campo-rotulo">Número</span>
+                    <input class="${classeErro("numero")}" data-campo="numero" value="${esc(cliente.numero || "")}" placeholder="Nº" inputmode="numeric" maxlength="10">
+                    ${mensagemErro("numero")}
+                  </label>
+                </div>
                 <label class="campo">
                   <span class="campo-rotulo">Bairro</span>
                   <input class="${classeErro("bairro")}" data-campo="bairro" value="${esc(cliente.bairro)}" placeholder="Bairro">
@@ -1266,7 +1306,7 @@
     linhas.push(`*Total:* ${moeda(subtotal)}`);
     if (estado.modo === "entrega") {
       linhas.push("*Entrega*");
-      linhas.push(`Endereço: ${estado.cliente.endereco.trim()}`);
+      linhas.push(`Endereço: ${estado.cliente.endereco.trim()}, ${(estado.cliente.numero || "").trim()}`);
       linhas.push(`Bairro: ${estado.cliente.bairro.trim()}`);
       if (estado.cliente.referencia.trim()) linhas.push(`Referência: ${estado.cliente.referencia.trim()}`);
     } else {
@@ -1294,7 +1334,8 @@
     if (nome.length < 2) erros.nome = "Informe seu nome.";
     if (telefoneDigitos.length < 10) erros.telefone = "Informe um telefone válido com DDD.";
     if (estado.modo === "entrega") {
-      if (!estado.cliente.endereco.trim()) erros.endereco = "Informe o endereço da entrega.";
+      if (!estado.cliente.endereco.trim()) erros.endereco = "Informe a rua da entrega.";
+      if (!(estado.cliente.numero || "").trim()) erros.numero = "Informe o número (ou s/n).";
       if (!estado.cliente.bairro.trim()) erros.bairro = "Informe o bairro.";
     }
     if (estado.pagamento === "dinheiro" && estado.trocoAtivo) {
@@ -1326,7 +1367,7 @@
           cliente: nome,
           telefone: telefoneDigitos,
           modo: estado.modo,
-          endereco: estado.modo === "entrega" ? [c.endereco, c.bairro, c.referencia].map((x) => x.trim()).filter(Boolean).join(" — ") : "",
+          endereco: estado.modo === "entrega" ? [`${c.endereco.trim()}, ${(c.numero || "").trim()}`, c.bairro, c.referencia].map((x) => x.trim()).filter(Boolean).join(" — ") : "",
           pagamento: { pix: "Pix", cartao: "Cartão na entrega", dinheiro: "Dinheiro" }[estado.pagamento] + (estado.pagamento === "dinheiro" && estado.trocoAtivo ? ` (troco para ${moeda(valorEmReais(estado.troco))})` : ""),
           observacoes: estado.observacoes.trim(),
           total: subtotal,
@@ -1681,6 +1722,8 @@
       case "conta-modo":
         contaEstado.modo = alvo.dataset.modo; contaEstado.erro = ""; render();
         break;
+      case "conta-editar": contaEstado.editando = true; contaEstado.erro = ""; render(); break;
+      case "conta-editar-fechar": contaEstado.editando = false; contaEstado.erro = ""; contaEstado.rascunho = null; render(); break;
       case "conta-escolher":
         contaEstado.escolhendo = !contaEstado.escolhendo; render();
         break;
@@ -1709,7 +1752,7 @@
       case "apagar-dados-locais":
         [CHAVES.carrinho, CHAVES.cliente, CHAVES.modo].forEach((k) => { try { localStorage.removeItem(k); } catch (e) { /* ok */ } });
         estado.carrinho = [];
-        estado.cliente = { nome: "", telefone: "", endereco: "", bairro: "", referencia: "" };
+        estado.cliente = { nome: "", telefone: "", endereco: "", numero: "", bairro: "", referencia: "" };
         render();
         mostrarToast("Pronto: carrinho e dados de entrega apagados deste aparelho.");
         break;

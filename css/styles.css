@@ -3067,3 +3067,23 @@ body.com-aviso .zap-flutuante { bottom: calc(var(--nav-altura) + env(safe-area-i
 .conta-excluir p { margin: 0 0 12px; font-size: 14px; line-height: 1.45; }
 .conta-excluir-botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .btn-perigo { background: #d9435a !important; color: #fff !important; border: 1px solid rgba(255,255,255,.25) !important; }
+
+/* rua + número lado a lado */
+.campos-linha { display: grid; grid-template-columns: 1fr 96px; gap: 10px; align-items: start; }
+.campo-numero input { text-align: center; }
+/* conta: linha "Alterar dados" e recado da casa */
+.conta-linha { margin-top: 22px; width: 100%; display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 16px !important; background: var(--sup); border: 1px solid var(--vidro-borda); box-shadow: var(--vidro-luz); color: var(--tinta); font: inherit; text-align: left; cursor: pointer; }
+.conta-linha strong { display: block; font-size: 15.5px; }
+.conta-linha small { display: block; margin-top: 3px; font-size: 13px; color: var(--mudo); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.conta-linha > span:nth-child(2) { min-width: 0; flex: 1; }
+.conta-linha-icone { width: 40px; height: 40px; flex: none; border-radius: 12px !important; display: grid; place-items: center; background: var(--mirtilo-fundo); color: #9cc5ec; }
+.conta-linha-icone svg { width: 20px; height: 20px; }
+.conta-linha-seta { color: var(--mudo); flex: none; }
+.conta-linha-seta svg { width: 18px; height: 18px; }
+.conta-sec-linha { display: flex; align-items: baseline; justify-content: space-between; }
+.conta-cancelar { background: none; border: 0; color: var(--morango); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.recado-casa { margin-top: 16px; display: flex; gap: 14px; align-items: flex-start; padding: 16px; border-radius: 18px !important; background: linear-gradient(160deg, rgba(43,184,194,0.16), rgba(18,62,112,0.28)); border: 1px solid rgba(43,184,194,0.28); box-shadow: var(--vidro-luz); }
+.recado-logo { width: 54px; height: 40px; flex: none; object-fit: cover; border-radius: 10px !important; }
+.recado-casa p { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--tinta); }
+.recado-casa .recado-de { font-size: 12.5px; font-weight: 800; color: var(--morango-forte); margin-bottom: 2px; }
+.recado-botao { margin-top: 12px; display: inline-flex; min-height: 40px; padding: 0 16px; flex: none; }
