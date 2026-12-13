@@ -611,6 +611,7 @@ const PRODUTOS = [
   },
   {
     id: "pao-chapa-requeijao",
+    foto: "assets/fotos/pao-chapa-requeijao.webp",
     cat: "bolos",
     nome: "Pão na Chapa com Requeijão",
     preco: 14,
@@ -626,6 +627,7 @@ const PRODUTOS = [
   },
   {
     id: "pao-de-queijo-requeijao",
+    foto: "assets/fotos/pao-de-queijo-requeijao.webp",
     cat: "bolos",
     nome: "Pão de Queijo com Requeijão",
     preco: 12,
