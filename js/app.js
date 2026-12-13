@@ -1466,6 +1466,7 @@
     if (!produto) return;
     estado.ficha = { produtoId: id, qtd: 1, selecoes: {}, adicionais: [], obs: "" };
     renderFicha(true);
+    trocarPorFotoGrande();
     document.body.classList.add("sem-rolagem");
     try {
       history.pushState({ ficha: true }, "");
@@ -1549,8 +1550,8 @@
     raiz.innerHTML = `<div class="ficha-backdrop" data-acao="fechar-item"></div>
     <section class="ficha ${animar ? "animar" : ""}" role="dialog" aria-modal="true" aria-labelledby="ficha-titulo">
       <div class="ficha-arte ${produto.foto ? "com-foto" : "sem-foto"}">
-        ${produto.foto ? `<img class="ficha-fundo" src="${esc(produto.foto)}" alt="" aria-hidden="true">` : ""}
-        ${produto.foto ? midia(produto, produto.arte || categoria.arte, hashSimples(produto.id)) : `<img class="ficha-logo" src="assets/logo-faixa.webp" alt="">`}
+        ${produto.foto ? `<img class="ficha-fundo" src="${esc(mini(produto.foto))}" alt="" aria-hidden="true">` : ""}
+        ${produto.foto ? `<img class="midia-foto" src="${esc(mini(produto.foto))}" data-foto-grande="${esc(produto.foto)}" alt="">` : `<img class="ficha-logo" src="assets/logo-faixa.webp" alt="">`}
         <button class="ficha-fechar" data-acao="fechar-item" aria-label="Fechar">${icone("fechar")}</button>
         <span class="ficha-cat">${esc(categoria.nome)}</span>
       </div>
@@ -1914,6 +1915,32 @@
       mostrarToast("Foto atualizada.");
     } catch (e) { mostrarToast(e.message); }
   });
+  /* Item aberto: mostra na hora a miniatura (já está na memória) e troca pela
+     foto grande assim que ela chega. Ao encostar o dedo no item, a foto grande
+     já começa a baixar, antes mesmo de a ficha abrir. */
+  const fotosGrandes = new Map();
+  function baixarFotoGrande(url) {
+    if (!url || fotosGrandes.has(url)) return fotosGrandes.get(url);
+    const im = new Image();
+    im.src = url;
+    const pronta = (im.decode ? im.decode() : Promise.resolve()).then(() => url).catch(() => url);
+    fotosGrandes.set(url, pronta);
+    return pronta;
+  }
+  function trocarPorFotoGrande() {
+    const img = document.querySelector(".ficha img[data-foto-grande]");
+    if (!img) return;
+    const url = img.dataset.fotoGrande;
+    if (url === img.getAttribute("src")) return;
+    baixarFotoGrande(url).then((u) => { if (img.isConnected) img.src = u; });
+  }
+  document.addEventListener("pointerdown", (evento) => {
+    const card = evento.target.closest && evento.target.closest('[data-acao="abrir-item"]');
+    if (!card) return;
+    const p = produtoPorId(card.dataset.id);
+    if (p && p.foto) baixarFotoGrande(p.foto);
+  }, { passive: true });
+
   /* opção opcional (ex.: gelo e limão): tocar de novo desmarca */
   document.addEventListener("click", (evento) => {
     const el = evento.target;
