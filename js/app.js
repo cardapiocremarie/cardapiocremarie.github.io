@@ -1914,6 +1914,20 @@
       mostrarToast("Foto atualizada.");
     } catch (e) { mostrarToast(e.message); }
   });
+  /* opção opcional (ex.: gelo e limão): tocar de novo desmarca */
+  document.addEventListener("click", (evento) => {
+    const el = evento.target;
+    if (!el.matches || !el.matches("input[data-grupo-opt]") || !estado.ficha) return;
+    const gid = el.dataset.grupoOpt;
+    const produto = produtoPorId(estado.ficha.produtoId || estado.ficha.id);
+    const grupo = produto && (produto.grupos || []).find((g) => g.id === gid);
+    if (!grupo || grupo.obrigatorio || estado.ficha.selecoes[gid] !== Number(el.value)) return;
+    el.checked = false;
+    delete estado.ficha.selecoes[gid];
+    const rotulo = el.closest(".opcao");
+    if (rotulo) rotulo.classList.remove("marcada");
+    atualizarTotalFicha();
+  });
   document.addEventListener("change", (evento) => {
     const el = evento.target;
     if (el.matches("[data-grupo-opt]") && estado.ficha) {

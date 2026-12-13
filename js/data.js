@@ -459,7 +459,18 @@ const PRODUTOS = [
     cat: "bebidas",
     nome: "Refrigerante Lata",
     preco: 7,
-    desc: "Lata gelada."
+    desc: "Lata gelada.",
+    grupos: [
+      {
+        id: "extra",
+        titulo: "Quer gelo e limão?",
+        rotulo: "Extra",
+        obrigatorio: false,
+        opcoes: [
+          { nome: "Gelo e limão", preco: 1 }
+        ]
+      }
+    ]
   },
   {
     id: "refrigerante-600",
@@ -467,7 +478,18 @@ const PRODUTOS = [
     cat: "bebidas",
     nome: "Refrigerante 600 ml",
     preco: 9,
-    desc: "Garrafa de 600 ml."
+    desc: "Garrafa de 600 ml.",
+    grupos: [
+      {
+        id: "extra",
+        titulo: "Quer gelo e limão?",
+        rotulo: "Extra",
+        obrigatorio: false,
+        opcoes: [
+          { nome: "Gelo e limão", preco: 1 }
+        ]
+      }
+    ]
   },
   {
     id: "agua-com-gas",
@@ -475,7 +497,18 @@ const PRODUTOS = [
     cat: "bebidas",
     nome: "Água com Gás",
     preco: 5,
-    desc: "Garrafa de água com gás."
+    desc: "Garrafa de água com gás.",
+    grupos: [
+      {
+        id: "extra",
+        titulo: "Quer gelo e limão?",
+        rotulo: "Extra",
+        obrigatorio: false,
+        opcoes: [
+          { nome: "Gelo e limão", preco: 1 }
+        ]
+      }
+    ]
   },
   {
     id: "agua-sem-gas",
@@ -963,8 +996,8 @@ const PRODUTOS = [
   {
     id: "mini-hamburguinhos",
     cat: "porcoes",
-    nome: "Mini Hamburguinhos",
-    nota: "Consulte o valor",
+    nome: "Mini Hamburguinhos (8 unidades)",
+    preco: 60,
     desc: "Deliciosos mini hambúrgueres, acompanhados dos nossos molhos especiais."
   },
   {
@@ -1028,63 +1061,162 @@ const PRODUTOS = [
     cat: "drinks",
     nome: "Caipirinha de Limão",
     preco: 18,
-    desc: "Bebida alcoólica. Venda proibida para menores de 18 anos."
+    desc: "Bebida alcoólica. Venda proibida para menores de 18 anos.",
+    grupos: [
+      {
+        id: "extra",
+        titulo: "Quer gelo e limão?",
+        rotulo: "Extra",
+        obrigatorio: false,
+        opcoes: [
+          { nome: "Gelo e limão", preco: 1 }
+        ]
+      }
+    ]
   },
   {
     id: "caipirinha-maracuja",
     cat: "drinks",
     nome: "Caipirinha de Maracujá",
     preco: 18,
-    desc: "Bebida alcoólica. Venda proibida para menores de 18 anos."
+    desc: "Bebida alcoólica. Venda proibida para menores de 18 anos.",
+    grupos: [
+      {
+        id: "extra",
+        titulo: "Quer gelo e limão?",
+        rotulo: "Extra",
+        obrigatorio: false,
+        opcoes: [
+          { nome: "Gelo e limão", preco: 1 }
+        ]
+      }
+    ]
   },
   {
     id: "caipirinha-morango",
     cat: "drinks",
     nome: "Caipirinha de Morango",
     preco: 18,
-    desc: "Bebida alcoólica. Venda proibida para menores de 18 anos."
+    desc: "Bebida alcoólica. Venda proibida para menores de 18 anos.",
+    grupos: [
+      {
+        id: "extra",
+        titulo: "Quer gelo e limão?",
+        rotulo: "Extra",
+        obrigatorio: false,
+        opcoes: [
+          { nome: "Gelo e limão", preco: 1 }
+        ]
+      }
+    ]
   },
   {
     id: "caipirinha-picole",
     cat: "drinks",
     nome: "Caipirinha de Picolé",
     preco: 25,
-    desc: "Bebida alcoólica. Venda proibida para menores de 18 anos."
+    desc: "Bebida alcoólica. Venda proibida para menores de 18 anos.",
+    grupos: [
+      {
+        id: "extra",
+        titulo: "Quer gelo e limão?",
+        rotulo: "Extra",
+        obrigatorio: false,
+        opcoes: [
+          { nome: "Gelo e limão", preco: 1 }
+        ]
+      }
+    ]
   },
   {
     id: "margarita",
     cat: "drinks",
     nome: "Margarita",
     preco: 20,
-    desc: "Bebida alcoólica. Venda proibida para menores de 18 anos."
+    desc: "Bebida alcoólica. Venda proibida para menores de 18 anos.",
+    grupos: [
+      {
+        id: "extra",
+        titulo: "Quer gelo e limão?",
+        rotulo: "Extra",
+        obrigatorio: false,
+        opcoes: [
+          { nome: "Gelo e limão", preco: 1 }
+        ]
+      }
+    ]
   },
   {
     id: "negroni",
     cat: "drinks",
     nome: "Negroni",
     preco: 22,
-    desc: "Bebida alcoólica. Venda proibida para menores de 18 anos."
+    desc: "Bebida alcoólica. Venda proibida para menores de 18 anos.",
+    grupos: [
+      {
+        id: "extra",
+        titulo: "Quer gelo e limão?",
+        rotulo: "Extra",
+        obrigatorio: false,
+        opcoes: [
+          { nome: "Gelo e limão", preco: 1 }
+        ]
+      }
+    ]
   },
   {
     id: "gin-tonica",
     cat: "drinks",
     nome: "Gin Tônica",
     preco: 25,
-    desc: "Bebida alcoólica. Venda proibida para menores de 18 anos."
+    desc: "Bebida alcoólica. Venda proibida para menores de 18 anos.",
+    grupos: [
+      {
+        id: "extra",
+        titulo: "Quer gelo e limão?",
+        rotulo: "Extra",
+        obrigatorio: false,
+        opcoes: [
+          { nome: "Gelo e limão", preco: 1 }
+        ]
+      }
+    ]
   },
   {
     id: "pina-colada",
     cat: "drinks",
     nome: "Piña Colada",
     preco: 20,
-    desc: "Bebida alcoólica. Venda proibida para menores de 18 anos."
+    desc: "Bebida alcoólica. Venda proibida para menores de 18 anos.",
+    grupos: [
+      {
+        id: "extra",
+        titulo: "Quer gelo e limão?",
+        rotulo: "Extra",
+        obrigatorio: false,
+        opcoes: [
+          { nome: "Gelo e limão", preco: 1 }
+        ]
+      }
+    ]
   },
   {
     id: "batida-de-vinho",
     cat: "drinks",
     nome: "Batida de Vinho",
     preco: 20,
-    desc: "Bebida alcoólica. Venda proibida para menores de 18 anos."
+    desc: "Bebida alcoólica. Venda proibida para menores de 18 anos.",
+    grupos: [
+      {
+        id: "extra",
+        titulo: "Quer gelo e limão?",
+        rotulo: "Extra",
+        obrigatorio: false,
+        opcoes: [
+          { nome: "Gelo e limão", preco: 1 }
+        ]
+      }
+    ]
   }
 ];
 
@@ -1116,7 +1248,22 @@ const CORRECOES = [
   { id: "pao-de-queijo-requeijao", campo: "preco", de: 10 },
   { id: "omelete-queijo", campo: "preco", de: 18 },
   { id: "omelete-queijo-requeijao", campo: "preco", de: 18 },
-  { id: "misto-quente", campo: "preco", de: 15 }
+  { id: "misto-quente", campo: "preco", de: 15 },
+  { id: "mini-hamburguinhos", campo: "preco", de: null },
+  { id: "mini-hamburguinhos", campo: "nota", de: "Consulte o valor" },
+  { id: "mini-hamburguinhos", campo: "nome", de: "Mini Hamburguinhos" },
+  { id: "refrigerante-lata", campo: "grupos", de: [] },
+  { id: "refrigerante-600", campo: "grupos", de: [] },
+  { id: "agua-com-gas", campo: "grupos", de: [] },
+  { id: "caipirinha-limao", campo: "grupos", de: [] },
+  { id: "caipirinha-maracuja", campo: "grupos", de: [] },
+  { id: "caipirinha-morango", campo: "grupos", de: [] },
+  { id: "caipirinha-picole", campo: "grupos", de: [] },
+  { id: "margarita", campo: "grupos", de: [] },
+  { id: "negroni", campo: "grupos", de: [] },
+  { id: "gin-tonica", campo: "grupos", de: [] },
+  { id: "pina-colada", campo: "grupos", de: [] },
+  { id: "batida-de-vinho", campo: "grupos", de: [] }
 ];
 
 /* Itens em destaque na tela inicial */
