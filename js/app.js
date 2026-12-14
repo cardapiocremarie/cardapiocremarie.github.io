@@ -324,6 +324,7 @@
         <span class="conta-linha-seta" aria-hidden="true">${icone("seta")}</span>
       </button>`}
       ${mensagemDaCasa(p, pedidos)}
+      ${Conquistas.cartao(contaEstado.totalPedidos)}
       <h2 class="conta-sec">Meus pedidos</h2>
       ${pedidos == null ? `<p class="mini">Carregando...</p>` : !pedidos.length ? `<p class="mini">Você ainda não fez pedidos com esta conta.</p>` : `<ul class="meus-pedidos">${pedidos.map((x) => `<li>
           <div><strong>Pedido #${x.numero}</strong><span>${new Date(x.criado_em).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })} · ${(x.itens || []).map((i) => `${i.qtd}x ${esc(i.nome)}`).join(", ")}</span></div>
@@ -364,6 +365,7 @@
     try {
       await Conta.carregarPerfil();
       contaEstado.pedidos = await Conta.meusPedidos();
+      contaEstado.totalPedidos = await Conta.contarPedidos().catch(() => contaEstado.pedidos.filter((x) => x.status !== "cancelado").length);
     } catch (e) {
       contaEstado.pedidos = contaEstado.pedidos || [];
       if (/Entre na sua conta/.test(e.message)) { mostrarToast("Sua sessão expirou. Entre de novo."); }
@@ -1367,6 +1369,7 @@
 
     let mensagem = montarMensagemPedido();
     let janela = null;
+    let comemorar = false;
     if (Loja.online) {
       enviando = true;
       janela = window.open("", "_blank"); // aberta no toque para o celular não bloquear
@@ -1386,6 +1389,7 @@
           itens: estado.carrinho.map(({ produtoId, qtd, opcoes, adicionais, obs }) => ({ produtoId, qtd, opcoes, adicionais, obs }))
         }, Conta.logado ? await Conta.token().catch(() => undefined) : undefined);
         mensagem = mensagem.replace("*Novo pedido", `*Novo pedido #${feito.numero}`);
+        if (Conta.logado) comemorar = true;
       } catch (erro) {
         const m = erro.message || "";
         if (m.startsWith("ESGOTADO:")) problema = `${m.slice(9)} não tem essa quantidade em estoque.`;
@@ -1419,6 +1423,14 @@
     else window.open(url, "_blank", "noopener");
     ir("confirmacao");
     Loja.carregar().catch(() => {});
+    if (comemorar) {
+      /* conta os pedidos já com este: se completou um nível, aparece a tela de parabéns */
+      Conta.contarPedidos().then((total) => {
+        contaEstado.totalPedidos = total;
+        contaEstado.pedidos = null;
+        Conquistas.aoFazerPedido(Conta.id, total, (Conta.perfil && Conta.perfil.nome) || nome);
+      }).catch(() => {});
+    }
   }
 
   function vistaConfirmacao() {
@@ -1442,6 +1454,7 @@
         <a class="btn btn-contorno" href="${confirmacao.url}" target="_blank" rel="noopener">${icone("whatsapp")} Abrir o WhatsApp</a>
       </div>
       <p class="mini">Se a janela do WhatsApp não abriu, use o botão acima.</p>
+      ${Conta.logado ? "" : `<a class="convite-conquistas" href="#/conta"><span class="convite-selos">${Conquistas.selo(Conquistas.NIVEIS[0])}</span><span><strong>Ganhe selos a cada pedido</strong><small>Crie sua conta e acompanhe suas conquistas até os 100 pedidos.</small></span></a>`}
     </div>`;
   }
 

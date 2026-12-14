@@ -3091,3 +3091,58 @@ body.com-aviso .zap-flutuante { bottom: calc(var(--nav-altura) + env(safe-area-i
 .ficha-arte.sem-foto { height: 150px !important; background: radial-gradient(120% 120% at 50% 0%, rgba(43,184,194,0.28), #0b0d10 70%) !important; display: grid; place-items: center; }
 .ficha-arte.sem-foto::after { display: none; }
 .ficha-logo { width: 150px; height: auto; border-radius: 12px !important; box-shadow: 0 10px 30px -10px rgba(0,0,0,.8); }
+
+/* ---------- Conquistas (selos por número de pedidos) ---------- */
+.conquistas { margin-top: 18px; padding: 18px 16px 14px; border-radius: 20px !important; background: linear-gradient(170deg, rgba(63,143,230,0.14), rgba(17,16,19,0.9) 60%); border: 1px solid var(--linha); }
+.conquistas-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.conquistas .conta-sec { margin: 0; }
+.conquistas-nivel { margin: 2px 0 0; font-size: 14px; color: var(--morango-forte); font-weight: 700; }
+.conquistas-total { text-align: right; line-height: 1; }
+.conquistas-total strong { display: block; font-size: 30px; font-weight: 900; color: var(--tinta); font-variant-numeric: tabular-nums; }
+.conquistas-total span { font-size: 12px; color: var(--mudo); }
+.conquistas-barra { margin-top: 14px; height: 8px; border-radius: 99px !important; background: rgba(247,244,238,0.1); overflow: hidden; }
+.conquistas-barra span { display: block; height: 100%; border-radius: 99px !important; background: linear-gradient(90deg, #2bb8c2, #3f8fe6); transition: width .8s cubic-bezier(.2,.8,.2,1); }
+.conquistas-frase { margin: 10px 0 0; font-size: 14px; line-height: 1.45; color: var(--mudo); }
+.conquistas-frase strong { color: var(--tinta); }
+.conquistas-selos { list-style: none; margin: 14px -16px 0; padding: 4px 16px 6px; display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+.conquistas-selos::-webkit-scrollbar { display: none; }
+.conquistas-selos li { flex: none; width: 70px; text-align: center; scroll-snap-align: start; }
+.conquistas-selos .selo { width: 62px; height: 62px; display: block; margin: 0 auto; }
+.conquistas-selos li.ganho .selo { filter: drop-shadow(0 6px 12px rgba(0,0,0,.5)); }
+.conquistas-selos span { display: block; margin-top: 6px; font-size: 11px; line-height: 1.25; color: var(--mudo); }
+.conquistas-selos li.ganho span { color: var(--tinta); font-weight: 700; }
+
+/* convite para criar conta, na tela de pedido enviado */
+.convite-conquistas { margin-top: 18px; display: flex; gap: 12px; align-items: center; text-align: left; padding: 12px 14px; border-radius: 16px !important; border: 1px solid rgba(43,184,194,0.3); background: rgba(43,184,194,0.08); color: var(--tinta); text-decoration: none; }
+.convite-selos .selo { width: 44px; height: 44px; display: block; }
+.convite-conquistas strong { display: block; font-size: 14.5px; }
+.convite-conquistas small { display: block; font-size: 12.5px; color: var(--mudo); line-height: 1.4; margin-top: 2px; }
+
+/* tela de parabéns */
+body.festa-aberta { overflow: hidden; }
+.festa { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 20px; background: rgba(0,0,0,0); backdrop-filter: blur(0px); -webkit-backdrop-filter: blur(0px); transition: background .3s ease, backdrop-filter .3s ease; }
+.festa.visivel { background: rgba(0,0,0,0.72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.festa.saindo { opacity: 0; transition: opacity .25s ease; }
+.festa-confete { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+.festa-cartao { position: relative; z-index: 1; width: min(100%, 360px); padding: 34px 22px 18px; text-align: center; overflow: hidden; border-radius: 28px !important; background: linear-gradient(180deg, #15141a, #0c0b0f); border: 1px solid rgba(247,244,238,0.14); box-shadow: 0 30px 80px -20px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.08); opacity: 0; transform: translateY(24px) scale(.94); transition: opacity .35s ease, transform .55s cubic-bezier(.2,1.3,.4,1); }
+.festa.visivel .festa-cartao { opacity: 1; transform: none; }
+.festa-luz { position: absolute; left: 50%; top: -120px; width: 340px; height: 340px; transform: translateX(-50%); background: radial-gradient(circle, var(--cor) 0%, transparent 65%); opacity: .35; pointer-events: none; }
+.festa-selo { position: relative; width: 132px; height: 132px; margin: 0 auto 16px; border-radius: 50% !important; overflow: hidden; }
+.festa-selo .selo { width: 100%; height: 100%; display: block; filter: drop-shadow(0 12px 22px rgba(0,0,0,.6)); }
+.festa.visivel .festa-selo { animation: seloEntra .9s .15s cubic-bezier(.2,1.4,.4,1) both; }
+.festa-brilho { position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.55) 50%, transparent 65%); transform: translateX(-120%); }
+.festa.visivel .festa-brilho { animation: seloBrilho 1.1s .9s ease-out both; }
+@keyframes seloEntra { from { transform: scale(.3) rotate(-160deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes seloBrilho { to { transform: translateX(120%); } }
+.festa-conquista { position: relative; margin: 0; font-size: 12.5px; font-weight: 700; color: var(--morango-forte); }
+.festa-cartao h2 { position: relative; margin: 6px 0 8px; font-size: 30px; line-height: 1.05; font-weight: 900; color: var(--tinta); }
+.festa-msg { position: relative; margin: 0 auto; max-width: 30ch; font-size: 15px; line-height: 1.5; color: #d7d3dd; }
+.festa-prox { position: relative; margin: 14px 0 0; padding: 9px 12px; border-radius: 12px !important; background: rgba(247,244,238,0.06); font-size: 13px; color: var(--mudo); }
+.festa-prox strong { color: var(--tinta); }
+.festa-cartao .btn { position: relative; margin-top: 18px; }
+.festa-link { position: relative; display: inline-block; margin-top: 12px; font-size: 14px; font-weight: 700; color: var(--morango-forte); text-decoration: none; }
+.festa-logo { position: relative; display: block; width: 74px; height: auto; margin: 16px auto 0; opacity: .7; border-radius: 8px !important; }
+@media (prefers-reduced-motion: reduce) {
+  .festa, .festa-cartao, .conquistas-barra span { transition: none; }
+  .festa.visivel .festa-selo, .festa.visivel .festa-brilho { animation: none; }
+}
