@@ -3146,3 +3146,30 @@ body.festa-aberta { overflow: hidden; }
   .festa, .festa-cartao, .conquistas-barra span { transition: none; }
   .festa.visivel .festa-selo, .festa.visivel .festa-brilho { animation: none; }
 }
+
+/* ---------- Moldura do avatar por nível (anel + símbolo no cantinho) ---------- */
+.moldura { position: relative; display: block; width: 100%; height: 100%; padding: 7%; border-radius: 50% !important; isolation: isolate; }
+.moldura::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 50% !important; background: var(--anel); box-shadow: var(--brilho, none); }
+.moldura > .avatar { border: 2px solid #000 !important; box-sizing: border-box; }
+.insignia { position: absolute; right: -8%; top: -8%; z-index: 2; width: 40%; height: 40%; min-width: 15px; min-height: 15px; display: grid; place-items: center; border-radius: 50% !important; background: var(--ins-fundo); color: var(--ins-tinta); border: 2px solid #000; box-shadow: 0 2px 6px rgba(0,0,0,.6); }
+.insignia svg { width: 60%; height: 60%; }
+.moldura-1 { --anel: #2bb8c2; --ins-fundo: #2bb8c2; --ins-tinta: #00191b; }
+.moldura-10 { --anel: linear-gradient(135deg, #5fd3db, #3f8fe6); --ins-fundo: #3f8fe6; --ins-tinta: #fff; }
+.moldura-20 { --anel: conic-gradient(#3f8fe6, #2bb8c2, #1f5fae, #3f8fe6); --ins-fundo: #1f5fae; --ins-tinta: #fff; }
+.moldura.moldura-20::after { content: ""; position: absolute; inset: -6%; z-index: -1; border-radius: 50% !important; border: 1.5px solid rgba(95,211,219,.55); }
+.moldura-30 { --anel: conic-gradient(#123e70, #2bb8c2, #9fe3e8, #2bb8c2, #123e70); --ins-fundo: #123e70; --ins-tinta: #9fe3e8; --brilho: 0 0 12px rgba(43,184,194,.45); }
+.moldura-50 { --anel: conic-gradient(#8a5a12, #e9c46a, #fff2c4, #d9a548, #8a5a12, #e9c46a, #8a5a12); --ins-fundo: #d9a548; --ins-tinta: #2a1a00; --brilho: 0 0 14px rgba(233,196,106,.45); }
+.moldura-75 { --anel: conic-gradient(#bfe3f2, #ffffff, #5fd3db, #9cc5ec, #ffffff, #bfe3f2); --ins-fundo: #bfe3f2; --ins-tinta: #0b2a44; --brilho: 0 0 16px rgba(191,227,242,.5); }
+.moldura-100 { --anel: conic-gradient(#e9c46a, #0b0d10 25%, #e9c46a 50%, #0b0d10 75%, #e9c46a); --ins-fundo: #0b0d10; --ins-tinta: #e9c46a; --brilho: 0 0 18px rgba(233,196,106,.55); }
+.moldura-100 .insignia { border-color: #e9c46a; }
+.moldura.moldura-75::before { animation: molduraGira 7s linear infinite; }
+.moldura.moldura-100::before { animation: molduraGira 4s linear infinite, molduraPulsa 2.4s ease-in-out infinite; }
+@keyframes molduraGira { to { transform: rotate(1turn); } }
+@keyframes molduraPulsa { 50% { box-shadow: 0 0 26px rgba(233,196,106,.8); } }
+.topbar-app .topbar-conta.com-moldura { overflow: visible; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.conta-avatar-botao .moldura > .avatar { border-width: 3px !important; }
+/* nome do nível ao lado do nome do cliente */
+.nivel-etiqueta { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 3px 10px 3px 3px; border-radius: 99px !important; font-size: 12.5px; font-weight: 800; color: var(--tinta); background: rgba(247,244,238,0.07); border: 1px solid var(--linha); }
+.nivel-etiqueta .insignia { position: static; width: 20px; height: 20px; min-width: 0; min-height: 0; border: 0; box-shadow: none; }
+.nota-conquista { margin-top: 10px; color: var(--morango-forte); }
+@media (prefers-reduced-motion: reduce) { .moldura.moldura-75::before, .moldura.moldura-100::before { animation: none; } }

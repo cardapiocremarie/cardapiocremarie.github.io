@@ -79,8 +79,8 @@ const Conta = (() => {
     await privado(`/storage/v1/object/avatares/${caminho}`, { metodo: "POST", corpo: blob, bruto: true, extra: { "Content-Type": "image/jpeg", "x-upsert": "true" } });
     return salvarPerfil({ avatar: `${Loja.URL_BASE}/storage/v1/object/public/avatares/${caminho}?v=${Date.now()}` });
   }
-  /* quantos pedidos (não cancelados) a conta já fez: base das conquistas */
-  const contarPedidos = async () => ((await privado(`/rest/v1/pedidos?select=numero&user_id=eq.${sessao.id}&status=neq.cancelado&limit=1000`)) || []).length;
+  /* quantos pedidos da conta já foram entregues: base das conquistas */
+  const contarPedidos = async () => ((await privado(`/rest/v1/pedidos?select=numero&user_id=eq.${sessao.id}&status=eq.entregue&limit=1000`)) || []).length;
   const meusPedidos = () => privado(`/rest/v1/pedidos?select=numero,criado_em,itens,total,status,modo&user_id=eq.${sessao.id}&order=criado_em.desc&limit=20`);
   async function excluir() {
     await privado(`/storage/v1/object/avatares/${sessao.id}/avatar.jpg`, { metodo: "DELETE" }).catch(() => {});

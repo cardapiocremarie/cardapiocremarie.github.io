@@ -4,19 +4,19 @@ const Conquistas = (() => {
   const esc = (v = "") => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const NIVEIS = [
     { n: 1, nome: "Primeira xícara", cor: "#2bb8c2", tinta: "#00191b",
-      msg: "Seu primeiro pedido na CreMarie! Obrigado por escolher a gente. Já estamos preparando tudo com carinho." },
+      msg: "Seu primeiro pedido foi entregue! Obrigado por escolher a CreMarie. Que venham muitos outros." },
     { n: 10, nome: "Cliente da casa", cor: "#3f8fe6", tinta: "#ffffff",
-      msg: "10 pedidos! Você já é de casa por aqui. Obrigado pela confiança de sempre." },
+      msg: "10 pedidos entregues! Você já é de casa por aqui. Obrigado pela confiança de sempre." },
     { n: 20, nome: "Freguês fiel", cor: "#1f5fae", tinta: "#ffffff",
-      msg: "20 pedidos com a gente. É por clientes como você que a CreMarie abre as portas todo dia." },
+      msg: "20 pedidos entregues. É por clientes como você que a CreMarie abre as portas todo dia." },
     { n: 30, nome: "Cliente especial", cor: "#123e70", tinta: "#9fe3e8",
-      msg: "30 pedidos! Você está entre os clientes mais especiais da casa. Obrigado de coração." },
+      msg: "30 pedidos entregues! Você está entre os clientes mais especiais da casa. Obrigado de coração." },
     { n: 50, nome: "Cliente ouro", cor: "#d9a548", tinta: "#2a1a00",
-      msg: "50 pedidos! Meio caminho até os 100. Obrigado por fazer parte da nossa história." },
+      msg: "50 pedidos entregues! Meio caminho até os 100. Obrigado por fazer parte da nossa história." },
     { n: 75, nome: "Cliente diamante", cor: "#bfe3f2", tinta: "#0b2a44",
-      msg: "75 pedidos! Poucos chegam até aqui. Ter você com a gente é um presente." },
+      msg: "75 pedidos entregues! Poucos chegam até aqui. Ter você com a gente é um presente." },
     { n: 100, nome: "Lenda da CreMarie", cor: "#0b0d10", tinta: "#e9c46a", borda: "#e9c46a",
-      msg: "100 pedidos! Você é uma lenda da CreMarie. Muito obrigado por cada um deles." }
+      msg: "100 pedidos entregues! Você é uma lenda da CreMarie. Muito obrigado por cada um deles." }
   ];
 
   const nivelDe = (n) => NIVEIS.find((x) => x.n === n) || null;
@@ -54,14 +54,14 @@ const Conquistas = (() => {
     const pct = prox ? Math.round(((total - base) / (prox.n - base)) * 100) : 100;
     const falta = prox ? prox.n - total : 0;
     const frase = !total
-      ? "Faça seu primeiro pedido com a conta para ganhar o primeiro selo."
+      ? "Seu primeiro selo chega quando o primeiro pedido feito com a conta for entregue."
       : prox
-        ? `Faltam <strong>${falta} ${falta === 1 ? "pedido" : "pedidos"}</strong> para o selo ${prox.nome}.`
+        ? `Faltam <strong>${falta} ${falta === 1 ? "pedido entregue" : "pedidos entregues"}</strong> para o selo ${prox.nome}.`
         : "Você conquistou todos os selos. Obrigado por tudo!";
     return `<section class="conquistas" aria-label="Suas conquistas">
       <div class="conquistas-topo">
         <div><h2 class="conta-sec">Suas conquistas</h2><p class="conquistas-nivel">${ant ? esc(ant.nome) : "Ainda sem selo"}</p></div>
-        <div class="conquistas-total"><strong>${total}</strong><span>${total === 1 ? "pedido" : "pedidos"}</span></div>
+        <div class="conquistas-total"><strong>${total}</strong><span>${total === 1 ? "entregue" : "entregues"}</span></div>
       </div>
       <div class="conquistas-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${Math.max(pct, total ? 4 : 0)}%"></span></div>
       <p class="conquistas-frase">${frase}</p>
@@ -74,13 +74,34 @@ const Conquistas = (() => {
   function jaComemorado(id) { try { return Number(localStorage.getItem(chave(id))) || 0; } catch (e) { return 0; } }
   function marcar(id, n) { try { localStorage.setItem(chave(id), String(n)); } catch (e) {} }
 
-  /* chamado logo depois do pedido: comemora se este pedido completou um nível */
-  function aoFazerPedido(idConta, total, nome) {
-    const nivel = nivelDe(total);
-    if (!nivel || jaComemorado(idConta) >= nivel.n) return false;
+  /* chamado ao abrir o app e ao voltar para ele: comemora o maior selo ainda não comemorado */
+  function verificar(idConta, total, nome) {
+    const nivel = atual(total);
+    if (!idConta || !nivel || jaComemorado(idConta) >= nivel.n) return false;
     marcar(idConta, nivel.n);
     festa(nivel, nome, total);
     return true;
+  }
+
+  /* moldura do avatar e símbolo no cantinho, que mudam com o nível */
+  const SIMBOLOS = {
+    1: '<path d="M12 3c4.4 0 7 4 7 9s-2.6 9-7 9-7-4-7-9 2.6-9 7-9z"/><path d="M12 4.5c-2 3-2 5 0 7.5s2 4.5 0 7.5" fill="none" stroke="var(--ins-fundo)" stroke-width="1.6" stroke-linecap="round"/>',
+    10: '<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/>',
+    20: '<path d="M12 21s-8-5.1-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.9-8 11-8 11z"/>',
+    30: '<path d="M12 1.5l2.4 7.1 7.1 2.4-7.1 2.4L12 20.5l-2.4-7.1L2.5 11l7.1-2.4z"/>',
+    50: '<path d="M3 8l4.5 4L12 4l4.5 8L21 8l-2 11H5z"/>',
+    75: '<path d="M6.5 3.5h11L22 9l-10 12L2 9z"/><path d="M2 9h20M9 3.5L12 21l3-17.5" fill="none" stroke="var(--ins-fundo)" stroke-width="1.2" stroke-linejoin="round" opacity=".55"/>',
+    100: '<path d="M3 9l4.5 3.5L12 5l4.5 7.5L21 9l-2 10H5z"/><circle cx="12" cy="3.2" r="1.6"/>'
+  };
+  function moldura(conteudo, total) {
+    const nivel = atual(total || 0);
+    if (!nivel) return conteudo;
+    return `<span class="moldura moldura-${nivel.n}" title="${esc(nivel.nome)}">${conteudo}<span class="insignia" aria-label="${esc(nivel.nome)}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${SIMBOLOS[nivel.n]}</svg></span></span>`;
+  }
+  function etiqueta(total) {
+    const nivel = atual(total || 0);
+    if (!nivel) return "";
+    return `<span class="nivel-etiqueta moldura-${nivel.n}"><span class="insignia"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${SIMBOLOS[nivel.n]}</svg></span>${esc(nivel.nome)}</span>`;
   }
 
   function festa(nivel, nome, total) {
@@ -162,5 +183,5 @@ const Conquistas = (() => {
     requestAnimationFrame(quadro);
   }
 
-  return { NIVEIS, cartao, aoFazerPedido, festa, fechar, selo };
+  return { NIVEIS, cartao, verificar, festa, fechar, selo, moldura, etiqueta, atual };
 })();
