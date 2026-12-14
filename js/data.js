@@ -14,14 +14,15 @@ const CASA = {
   whatsapp: "5516997540121",
   whatsappExibicao: "(16) 99754-0121",
   /* Pix: preencha a chave e o nome de quem recebe. Vazio = a caixa do Pix não aparece. */
-  pix: "",
-  pixNome: "",
+  pix: "68972536000102",
+  pixExibicao: "68.972.536/0001-02 (CNPJ)",
+  pixNome: "Selen Sabrina Maria Ranu Santiago",
   telefone: "5516996437793",
   telefoneExibicao: "(16) 99643-7793",
   /* Dados do responsável pelos dados pessoais (LGPD). Preencha o CNPJ e a razão
      social quando a casa enviar; vazio = não aparece na política. */
   razaoSocial: "",
-  cnpj: "",
+  cnpj: "68.972.536/0001-02",
   emailPrivacidade: "",
   politicaAtualizada: "13/12/2026",
   instagram: "https://www.instagram.com/cremariecaffeegastronomia",

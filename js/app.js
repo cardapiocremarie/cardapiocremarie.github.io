@@ -1335,7 +1335,7 @@
       pagamento += ` — troco para ${moeda(valorEmReais(estado.troco))}`;
     }
     linhas.push(`*Pagamento:* ${pagamento}`);
-    if (estado.pagamento === "pix" && CASA.pix) linhas.push(`*Chave Pix da casa:* ${CASA.pix}${CASA.pixNome ? ` (${CASA.pixNome})` : ""}`);
+    if (estado.pagamento === "pix" && CASA.pix) linhas.push(`*Chave Pix da casa:* ${CASA.pixExibicao || CASA.pix}${CASA.pixNome ? ` (${CASA.pixNome})` : ""}`);
     if (estado.observacoes.trim()) linhas.push(`*Observações:* ${estado.observacoes.trim()}`);
     return linhas.join("\n");
   }
@@ -1471,7 +1471,7 @@
         <div><h2>Pague com Pix</h2><p>${c.modo === "entrega" ? `Itens: <strong>${moeda(c.total)}</strong> + taxa de entrega. Confirme o total no WhatsApp antes de pagar.` : `Valor: <strong>${moeda(c.total)}</strong>`}</p></div></div>
       <div class="pix-passo"><span class="pix-num">1</span><div class="pix-chave">
         <small>Chave Pix${CASA.pixNome ? ` · ${esc(CASA.pixNome)}` : ""}</small>
-        <strong>${esc(CASA.pix)}</strong>
+        <strong>${esc(CASA.pixExibicao || CASA.pix)}</strong>
         <button class="btn ${c.pixCopiado ? "btn-secundario" : "btn-primario"} btn-bloco" data-acao="copiar-pix">${c.pixCopiado ? `${icone("check")} Chave copiada` : "Copiar chave Pix"}</button>
       </div></div>
       ${c.pixCopiado ? `<div class="pix-passo pix-passo-2"><span class="pix-num">2</span><div>
