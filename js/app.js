@@ -1298,7 +1298,7 @@
 
       ${estado.erros.geral ? `<p class="erro-geral">${esc(estado.erros.geral)}</p>` : ""}
 
-      <button type="button" class="btn btn-whats btn-bloco btn-enviar" data-acao="enviar-pedido">${icone("whatsapp")} Enviar pedido pelo WhatsApp</button>
+      <button type="button" class="btn btn-whats btn-bloco btn-enviar" data-acao="enviar-pedido">${estado.pagamento === "pix" && CASA.pix ? "Continuar para o pagamento Pix" : `${icone("whatsapp")} Enviar pedido pelo WhatsApp`}</button>
       <p class="mini centro">O pedido será enviado para ${CASA.whatsappExibicao}.</p>
       <p class="mini centro legal-aceite">Ao enviar, você concorda com os <a href="#/termos">Termos de Uso</a> e a <a href="#/privacidade">Política de Privacidade</a>. Usamos seus dados só para preparar e entregar o pedido.</p>
     </form>`;
@@ -1375,9 +1375,11 @@
     let mensagem = montarMensagemPedido();
     let janela = null;
     let numeroPedido = null;
+    /* Pix com chave cadastrada: o cliente paga primeiro e manda pedido + comprovante juntos */
+    const pixNoApp = estado.pagamento === "pix" && !!CASA.pix;
     if (Loja.online) {
       enviando = true;
-      janela = window.open("", "_blank"); // aberta no toque para o celular não bloquear
+      if (!pixNoApp) janela = window.open("", "_blank"); // aberta no toque para o celular não bloquear
       const botao = $("[data-acao='enviar-pedido']");
       if (botao) { botao.disabled = true; botao.textContent = "Enviando..."; }
       let problema = "";
@@ -1423,7 +1425,7 @@
       numero: numeroPedido, pagamento: estado.pagamento, telefone: c0.telefone.trim(),
       itens: estado.carrinho.map((i) => `${i.qtd}x ${i.nome}`),
       endereco: estado.modo === "entrega" ? [`${c0.endereco.trim()}, ${(c0.numero || "").trim()}`, c0.bairro.trim()].filter(Boolean).join(" — ") : "",
-      pixCopiado: false
+      pixCopiado: false, pixNoApp, mensagem
     };
     guardarConfirmacao();
     estado.carrinho = [];
@@ -1433,7 +1435,7 @@
     estado.trocoAtivo = false;
     estado.erros = {};
     if (janela) { janela.opener = null; janela.location.href = url; }
-    else window.open(url, "_blank", "noopener");
+    else if (!pixNoApp) window.open(url, "_blank", "noopener");
     ir("confirmacao");
     Loja.carregar().catch(() => {});
     if (Conta.logado) contaEstado.pedidos = null;
@@ -1446,7 +1448,13 @@
     const salva = JSON.parse(localStorage.getItem(K_CONFIRMACAO) || "null");
     if (salva && Date.now() - (salva.quando || 0) < 12 * 3600e3) estado.confirmacao = salva;
   } catch (e) {}
-  function mensagemComprovante(c) {
+  function mensagemComprovante(c, pago = true) {
+    if (c.mensagem) {
+      const base = c.mensagem.split("\n").filter((l) => !l.startsWith("*Chave Pix da casa:*")).join("\n");
+      return pago
+        ? base.replace("*Novo pedido", "*Novo pedido (Pix pago)") + "\n\n*Pix pago. Comprovante em anexo.*"
+        : base + "\n\n*Vou pagar o Pix depois.*";
+    }
     const l = ["*Comprovante de pagamento Pix — CreMarie*"];
     if (c.numero) l.push(`*Pedido #${c.numero}*`);
     l.push(`*Cliente:* ${c.nome}${c.telefone ? ` / *Telefone:* ${c.telefone}` : ""}`);
@@ -1467,9 +1475,10 @@
         <button class="btn ${c.pixCopiado ? "btn-secundario" : "btn-primario"} btn-bloco" data-acao="copiar-pix">${c.pixCopiado ? `${icone("check")} Chave copiada` : "Copiar chave Pix"}</button>
       </div></div>
       ${c.pixCopiado ? `<div class="pix-passo pix-passo-2"><span class="pix-num">2</span><div>
-        <p class="pix-dica">Pagou no app do seu banco? Envie o comprovante. Seu pedido e seus dados já vão escritos na mensagem: é só anexar o print pelo clipe e enviar.</p>
-        <a class="btn btn-whats btn-bloco" href="${linkWhatsApp(mensagemComprovante(c))}" target="_blank" rel="noopener">${icone("whatsapp")} Já paguei, enviar comprovante</a>
-      </div></div>` : `<p class="pix-dica">Copie a chave, pague no app do seu banco e volte aqui para enviar o comprovante.</p>`}
+        <p class="pix-dica">Pagou no app do seu banco? ${c.pixNoApp ? "Envie o pedido com o comprovante. Seus itens, dados e endereço já vão escritos na mensagem: é só anexar o print pelo clipe e enviar." : "Envie o comprovante. Seu pedido e seus dados já vão escritos na mensagem: é só anexar o print pelo clipe e enviar."}</p>
+        <a class="btn btn-whats btn-bloco" href="${linkWhatsApp(mensagemComprovante(c))}" target="_blank" rel="noopener">${icone("whatsapp")} ${c.pixNoApp ? "Já paguei, enviar pedido e comprovante" : "Já paguei, enviar comprovante"}</a>
+      </div></div>` : `<p class="pix-dica">Copie a chave, pague no app do seu banco e volte aqui para enviar ${c.pixNoApp ? "o pedido com o comprovante" : "o comprovante"}.</p>`}
+      ${c.pixNoApp ? `<a class="pix-depois" href="${linkWhatsApp(mensagemComprovante(c, false))}" target="_blank" rel="noopener">Enviar o pedido agora e pagar depois</a>` : ""}
     </section>`;
   }
   async function copiarPix() {
@@ -1499,15 +1508,17 @@
     }
     return `<div class="confirmacao">
       <div class="confirmacao-icone">${icone("check")}</div>
-      <p class="olho">Pedido enviado</p>
-      <h1>Obrigado, ${esc(primeiroNome(confirmacao.nome))}!</h1>
-      <p>Seu pedido de <strong>${moeda(confirmacao.total)}</strong> foi aberto no WhatsApp da CreMarie. ${confirmacao.modo === "entrega" ? "A taxa de entrega será combinada no atendimento." : "A retirada é no balcão."}</p>
+      <p class="olho">${confirmacao.pixNoApp ? "Pedido anotado" : "Pedido enviado"}</p>
+      <h1>${confirmacao.pixNoApp ? "Falta só o Pix" : `Obrigado, ${esc(primeiroNome(confirmacao.nome))}!`}</h1>
+      ${confirmacao.pixNoApp
+        ? `<p>${esc(primeiroNome(confirmacao.nome))}, seu pedido${confirmacao.numero ? ` #${confirmacao.numero}` : ""} está anotado. Pague o Pix abaixo e envie o pedido com o comprovante para a CreMarie.</p>`
+        : `<p>Seu pedido de <strong>${moeda(confirmacao.total)}</strong> foi aberto no WhatsApp da CreMarie. ${confirmacao.modo === "entrega" ? "A taxa de entrega será combinada no atendimento." : "A retirada é no balcão."}</p>`}
       ${caixaPix(confirmacao)}
       <div class="confirmacao-acoes">
         <a class="btn btn-primario" href="#/cardapio">Voltar ao cardápio</a>
-        <a class="btn btn-contorno" href="${confirmacao.url}" target="_blank" rel="noopener">${icone("whatsapp")} Abrir o WhatsApp</a>
+        ${confirmacao.pixNoApp ? "" : `<a class="btn btn-contorno" href="${confirmacao.url}" target="_blank" rel="noopener">${icone("whatsapp")} Abrir o WhatsApp</a>`}
       </div>
-      <p class="mini">Se a janela do WhatsApp não abriu, use o botão acima.</p>
+      ${confirmacao.pixNoApp ? "" : `<p class="mini">Se a janela do WhatsApp não abriu, use o botão acima.</p>`}
       ${Conta.logado ? `<p class="mini nota-conquista">Quando este pedido for entregue, ele conta para as suas conquistas.</p>` : `<a class="convite-conquistas" href="#/conta"><span class="convite-selos">${Conquistas.selo(Conquistas.NIVEIS[0])}</span><span><strong>Ganhe selos a cada pedido</strong><small>Crie sua conta: cada pedido entregue conta para as suas conquistas, até os 100.</small></span></a>`}
     </div>`;
   }
