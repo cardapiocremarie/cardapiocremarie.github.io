@@ -4,6 +4,12 @@ const Dono = (() => {
   const { esc, moeda, toast, icone } = C;
   const STATUS = { recebido: "Recebido", preparo: "Em preparo", caminho: "A caminho", entregue: "Entregue", cancelado: "Cancelado" };
   const PROX = { recebido: "preparo", preparo: "caminho", caminho: "entregue" };
+  /* retirada não passa por "A caminho" */
+  const proximo = (p) => (p.modo !== "entrega" && p.status === "preparo" ? "entregue" : PROX[p.status]);
+  /* só é venda o pedido confirmado e marcado como Entregue */
+  const vendido = (p) => p.status === "entregue";
+  const emAberto = (p) => ["recebido", "preparo", "caminho"].includes(p.status);
+  const ehPix = (p) => /pix/i.test(p.pagamento || "");
   let d = null, aba = "painel", busca = "", erro = "", carregando = false, editando = null, hist = null, cancelar = null, remover = false, soAlerta = false, periodo = 7;
   /* Mudanças de estoque esperando o dono tocar em "Salvar alterações" (id -> quantidade ou null) */
   const pendentes = new Map();
@@ -130,9 +136,9 @@ const Dono = (() => {
       ${l.length > 6 ? `<p class="mini">E mais ${l.length - 6}.</p>` : ""}
       <button class="btn btn-primario btn-bloco" data-dono="so-alerta">${soAlerta ? "Mostrar todo o estoque" : "Repor agora"}</button></section>`;
   }
-  /* Gráfico de vendas: barras por dia, fácil de ler. Pedidos cancelados não contam. */
+  /* Gráfico de vendas: barras por dia. Só contam pedidos entregues. */
   function grafico() {
-    const validos = d.pedidos.filter((p) => p.status !== "cancelado");
+    const validos = d.pedidos.filter(vendido);
     const porDia = {};
     validos.forEach((p) => { const k = dia(p.criado_em); porDia[k] = porDia[k] || { total: 0, qtd: 0 }; porDia[k].total += Number(p.total); porDia[k].qtd += 1; });
     const nomes = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
@@ -184,18 +190,20 @@ const Dono = (() => {
         <div><strong>${moeda(ticket)}</strong><span>média por pedido</span></div>
         <div><strong>${melhor.total ? (periodo === 7 ? nomes[new Date(Date.UTC(...melhor.k.split("-").map((n, j) => (j === 1 ? Number(n) - 1 : Number(n))), 12)).getUTCDay()] : melhor.data) : "—"}</strong><span>melhor dia</span></div>
       </div>
-      <p class="mini graf-nota">O valor é o que entrou nos pedidos feitos pelo app (sem os cancelados). O lucro é esse valor menos os custos da casa.</p>
+      <p class="mini graf-nota">Só contam os pedidos marcados como <strong>Entregue</strong>. Pedidos em aberto (Pix sem comprovante, em preparo, a caminho) e cancelados não entram. O lucro é esse valor menos os custos da casa.</p>
     </section>`;
   }
   function painel() {
-    const hoje = d.pedidos.filter((p) => dia(p.criado_em) === dia(Date.now()) && p.status !== "cancelado");
+    const hoje = d.pedidos.filter((p) => dia(p.criado_em) === dia(Date.now()) && vendido(p));
+    const abertos = d.pedidos.filter(emAberto);
     const baixos = emAlerta();
     const vendas = {};
-    d.pedidos.filter((p) => p.status !== "cancelado").forEach((p) => p.itens.forEach((i) => { vendas[i.nome] = (vendas[i.nome] || 0) + i.qtd; }));
+    d.pedidos.filter(vendido).forEach((p) => p.itens.forEach((i) => { vendas[i.nome] = (vendas[i.nome] || 0) + i.qtd; }));
     const top = Object.entries(vendas).sort((a, b) => b[1] - a[1]).slice(0, 5);
     const m = (v, r) => `<button class="chip ${d.modo === v ? "ativo" : ""}" data-dono="modo" data-v="${v}">${r}</button>`;
     return `${alerta()}<section class="bloco"><h2 class="bloco-titulo">Loja</h2><div class="chips">${m("auto", "Seguir horário")}${m("aberto", "Aberta")}${m("fechado", "Fechada")}</div></section>
-      <div class="dono-nums"><div class="bloco"><strong>${hoje.length}</strong><span>pedidos hoje</span></div><div class="bloco"><strong>${moeda(hoje.reduce((s, p) => s + Number(p.total), 0))}</strong><span>faturamento hoje</span></div><div class="bloco"><strong>${baixos.length}</strong><span>para repor</span></div></div>
+      <div class="dono-nums"><div class="bloco"><strong>${hoje.length}</strong><span>vendas hoje</span></div><div class="bloco"><strong>${moeda(hoje.reduce((s, p) => s + Number(p.total), 0))}</strong><span>faturamento hoje</span></div><button class="bloco dono-abertos ${abertos.length ? "tem" : ""}" data-dono="aba" data-v="pedidos"><strong>${abertos.length}</strong><span>a confirmar</span></button></div>
+      ${abertos.length ? `<p class="mini dono-abertos-nota">${abertos.length} ${abertos.length === 1 ? "pedido em aberto" : "pedidos em aberto"} (${moeda(abertos.reduce((s, p) => s + Number(p.total), 0))}). Viram venda quando você marcar <strong>Entregue</strong>.</p>` : ""}
       ${grafico()}
       <section class="bloco"><h2 class="bloco-titulo">Mais vendidos <small>(30 dias)</small></h2>${top.length ? top.map(([n, q]) => `<div class="resumo-linha"><span>${esc(n)}</span><strong>${q}</strong></div>`).join("") : `<p class="mini">Ainda não há vendas.</p>`}</section>
       ${estoque()}`;
@@ -246,13 +254,24 @@ const Dono = (() => {
   }
   function pedidos() {
     if (!d.pedidos.length) return `<p class="mini">Nenhum pedido nos últimos 30 dias.</p>`;
-    return d.pedidos.map((p) => `<div class="bloco"><div class="resumo-linha"><strong>#${p.numero} · ${esc(p.cliente)}</strong><strong>${moeda(p.total)}</strong></div>
-      <p class="mini">${hora(p.criado_em)} · ${esc(STATUS[p.status])} · ${p.modo === "entrega" ? "Entrega" : "Retirada"} · ${esc(p.pagamento || "")}</p>
+    const abertos = d.pedidos.filter(emAberto);
+    const ordem = [...abertos, ...d.pedidos.filter((p) => !emAberto(p))];
+    return `<p class="mini dono-pedidos-ajuda">Pedido só vira venda quando você marca <strong>Entregue</strong>. No Pix, confira o comprovante no WhatsApp antes de preparar.</p>
+      ${abertos.length ? `<h2 class="dono-h2">Em aberto (${abertos.length})</h2>` : ""}
+      ${ordem.map((p, i) => `${i === abertos.length && abertos.length ? `<h2 class="dono-h2">Finalizados</h2>` : ""}<div class="bloco dono-pedido st-${p.status}"><div class="resumo-linha"><strong>#${p.numero} · ${esc(p.cliente)}</strong><strong>${moeda(p.total)}</strong></div>
+      <p class="mini"><span class="dono-status st-${p.status}">${esc(STATUS[p.status])}</span> ${hora(p.criado_em)} · ${p.modo === "entrega" ? "Entrega" : "Retirada"} · ${esc(p.pagamento || "")}</p>
+      ${ehPix(p) && p.status === "recebido" ? `<p class="dono-pix-pendente">⏳ Pix: confira o comprovante no WhatsApp antes de preparar</p>` : ""}
       <p class="mini">${C.linkTel(p.telefone)}${p.endereco ? ` · ${esc(p.endereco)}` : ""}</p>
       <ul class="dono-itens">${p.itens.map((i) => `<li>${Number(i.qtd)}x ${esc(i.nome)}${(i.opcoes || []).map((o) => ` · ${esc(o.escolha)}`).join("")}${(i.adicionais || []).map((o) => ` + ${esc(o.nome)}`).join("")}${i.obs ? ` <em>(${esc(i.obs)})</em>` : ""}</li>`).join("")}</ul>
       ${p.observacoes ? `<p class="mini">Obs.: ${esc(p.observacoes)}</p>` : ""}
       ${p.status === "cancelado" || p.status === "entregue" ? "" : cancelar === p.id ? `<div class="dono-linha"><span class="mini">Cancelar e devolver o estoque?</span><button class="btn-mini" data-dono="status" data-id="${p.id}" data-v="cancelado">Sim</button><button class="btn-mini ghost" data-dono="cancelar" data-id="">Não</button></div>`
-        : `<div class="dono-linha"><button class="btn-mini" data-dono="status" data-id="${p.id}" data-v="${PROX[p.status]}">${STATUS[PROX[p.status]]}</button><button class="btn-mini ghost" data-dono="cancelar" data-id="${p.id}">Cancelar</button></div>`}</div>`).join("");
+        : `<div class="dono-linha"><button class="btn-mini" data-dono="status" data-id="${p.id}" data-v="${proximo(p)}">${rotuloAcao(p)}</button><button class="btn-mini ghost" data-dono="cancelar" data-id="${p.id}">Cancelar</button></div>`}</div>`).join("")}`;
+  }
+  function rotuloAcao(p) {
+    const prox = proximo(p);
+    if (p.status === "recebido") return ehPix(p) ? "Pix conferido · preparar" : "Confirmar · preparar";
+    if (prox === "entregue") return "Marcar entregue (vira venda)";
+    return STATUS[prox];
   }
   const cardapio = () => `<button class="btn btn-primario btn-bloco" data-dono="novo">Adicionar item</button><br><br>${campoBusca()}<div id="dono-lista">${listaCardapio()}</div>`;
   const listaCardapio = () => filtrados().map((p) => `<div class="bloco dono-item"><div><strong>${esc(p.nome)}</strong><span class="dono-tag">${p.preco == null ? esc(p.nota || "Consultar") : moeda(p.preco)}${p.ativo ? "" : " · oculto"}</span></div>
@@ -286,8 +305,9 @@ const Dono = (() => {
     const abas = { painel: "Painel", vitrine: "Vitrine", pedidos: "Pedidos", cardapio: "Cardápio", conta: "Conta" };
     const corpo = editando ? formulario() : { painel, vitrine, pedidos, cardapio, conta }[aba]();
     const nAlerta = emAlerta().length;
+    const nAbertos = d.pedidos.filter(emAberto).length;
     return `${topo(editando ? (editando.id ? "Editar item" : "Novo item") : abas[aba])}
-      <div class="chips">${Object.entries(abas).map(([k, r]) => `<button class="chip ${k === aba ? "ativo" : ""}" data-dono="aba" data-v="${k}">${r}${k === "painel" && nAlerta ? ` <span class="chip-alerta" aria-label="${nAlerta} para repor">${nAlerta}</span>` : ""}</button>`).join("")}<button class="chip" data-dono="recarregar">Atualizar</button></div>${corpo}${barraSalvar()}`;
+      <div class="chips">${Object.entries(abas).map(([k, r]) => `<button class="chip ${k === aba ? "ativo" : ""}" data-dono="aba" data-v="${k}">${r}${k === "painel" && nAlerta ? ` <span class="chip-alerta" aria-label="${nAlerta} para repor">${nAlerta}</span>` : ""}${k === "pedidos" && nAbertos ? ` <span class="chip-alerta chip-abertos" aria-label="${nAbertos} a confirmar">${nAbertos}</span>` : ""}</button>`).join("")}<button class="chip" data-dono="recarregar">Atualizar</button></div>${corpo}${barraSalvar()}`;
   }
 
   /* ---- ações ---- */
