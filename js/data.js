@@ -1072,6 +1072,7 @@ const PRODUTOS = [
   },
   {
     id: "caipirinha-limao",
+    foto: "assets/fotos/caipirinha-limao.webp",
     cat: "drinks",
     nome: "Caipirinha de Limão",
     preco: 18,
@@ -1090,6 +1091,7 @@ const PRODUTOS = [
   },
   {
     id: "caipirinha-maracuja",
+    foto: "assets/fotos/caipirinha-maracuja.webp",
     cat: "drinks",
     nome: "Caipirinha de Maracujá",
     preco: 18,
@@ -1108,6 +1110,7 @@ const PRODUTOS = [
   },
   {
     id: "caipirinha-morango",
+    foto: "assets/fotos/caipirinha-morango.webp",
     cat: "drinks",
     nome: "Caipirinha de Morango",
     preco: 18,
@@ -1145,6 +1148,7 @@ const PRODUTOS = [
   },
   {
     id: "margarita",
+    foto: "assets/fotos/margarita.webp",
     cat: "drinks",
     nome: "Margarita",
     preco: 20,
@@ -1163,6 +1167,7 @@ const PRODUTOS = [
   },
   {
     id: "negroni",
+    foto: "assets/fotos/negroni.webp",
     cat: "drinks",
     nome: "Negroni",
     preco: 22,
@@ -1200,6 +1205,7 @@ const PRODUTOS = [
   },
   {
     id: "pina-colada",
+    foto: "assets/fotos/pina-colada.webp",
     cat: "drinks",
     nome: "Piña Colada",
     preco: 20,
@@ -1218,6 +1224,7 @@ const PRODUTOS = [
   },
   {
     id: "batida-de-vinho",
+    foto: "assets/fotos/batida-de-vinho.webp",
     cat: "drinks",
     nome: "Batida de Vinho",
     preco: 20,
