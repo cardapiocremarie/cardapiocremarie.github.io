@@ -1335,6 +1335,7 @@
       pagamento += ` — troco para ${moeda(valorEmReais(estado.troco))}`;
     }
     linhas.push(`*Pagamento:* ${pagamento}`);
+    if (estado.pagamento === "pix" && CASA.pix) linhas.push(`*Chave Pix da casa:* ${CASA.pix}${CASA.pixNome ? ` (${CASA.pixNome})` : ""}`);
     if (estado.observacoes.trim()) linhas.push(`*Observações:* ${estado.observacoes.trim()}`);
     return linhas.join("\n");
   }
@@ -1373,6 +1374,7 @@
 
     let mensagem = montarMensagemPedido();
     let janela = null;
+    let numeroPedido = null;
     if (Loja.online) {
       enviando = true;
       janela = window.open("", "_blank"); // aberta no toque para o celular não bloquear
@@ -1392,6 +1394,7 @@
           itens: estado.carrinho.map(({ produtoId, qtd, opcoes, adicionais, obs }) => ({ produtoId, qtd, opcoes, adicionais, obs }))
         }, Conta.logado ? await Conta.token().catch(() => undefined) : undefined);
         mensagem = mensagem.replace("*Novo pedido", `*Novo pedido #${feito.numero}`);
+        numeroPedido = feito.numero;
       } catch (erro) {
         const m = erro.message || "";
         if (m.startsWith("ESGOTADO:")) problema = `${m.slice(9)} não tem essa quantidade em estoque.`;
@@ -1414,7 +1417,15 @@
       }
     }
     const url = linkWhatsApp(mensagem);
-    estado.confirmacao = { total: subtotal, nome, modo: estado.modo, url };
+    const c0 = estado.cliente;
+    estado.confirmacao = {
+      total: subtotal, nome, modo: estado.modo, url, quando: Date.now(),
+      numero: numeroPedido, pagamento: estado.pagamento, telefone: c0.telefone.trim(),
+      itens: estado.carrinho.map((i) => `${i.qtd}x ${i.nome}`),
+      endereco: estado.modo === "entrega" ? [`${c0.endereco.trim()}, ${(c0.numero || "").trim()}`, c0.bairro.trim()].filter(Boolean).join(" — ") : "",
+      pixCopiado: false
+    };
+    guardarConfirmacao();
     estado.carrinho = [];
     salvarCarrinho();
     estado.observacoes = "";
@@ -1426,6 +1437,53 @@
     ir("confirmacao");
     Loja.carregar().catch(() => {});
     if (Conta.logado) contaEstado.pedidos = null;
+  }
+
+  const K_CONFIRMACAO = "cremarie.confirmacao.v1";
+  function guardarConfirmacao() { try { localStorage.setItem(K_CONFIRMACAO, JSON.stringify(estado.confirmacao)); } catch (e) {} }
+  /* volta a mostrar o último pedido (até 12 h) se o app recarregar enquanto o cliente paga no banco */
+  try {
+    const salva = JSON.parse(localStorage.getItem(K_CONFIRMACAO) || "null");
+    if (salva && Date.now() - (salva.quando || 0) < 12 * 3600e3) estado.confirmacao = salva;
+  } catch (e) {}
+  function mensagemComprovante(c) {
+    const l = ["*Comprovante de pagamento Pix — CreMarie*"];
+    if (c.numero) l.push(`*Pedido #${c.numero}*`);
+    l.push(`*Cliente:* ${c.nome}${c.telefone ? ` / *Telefone:* ${c.telefone}` : ""}`);
+    if (c.itens && c.itens.length) l.push(`*Itens:* ${c.itens.join(", ")}`);
+    l.push(c.modo === "entrega" ? `*Valor dos itens:* ${moeda(c.total)} (+ taxa de entrega)` : `*Valor pago:* ${moeda(c.total)}`);
+    l.push(c.modo === "entrega" ? `*Entrega:* ${c.endereco}` : "*Retirada no balcão*");
+    l.push("", "Segue o comprovante em anexo.");
+    return l.join("\n");
+  }
+  function caixaPix(c) {
+    if (c.pagamento !== "pix" || !CASA.pix) return "";
+    return `<section class="pix-caixa" aria-label="Pagamento por Pix">
+      <div class="pix-topo"><span class="pix-marca" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.5l4.2 4.2-2.6 2.6a2.3 2.3 0 0 0-3.2 0L7.8 6.7zM2.5 12l4.2-4.2 2.6 2.6a2.3 2.3 0 0 0 0 3.2l-2.6 2.6zm9.5 9.5l-4.2-4.2 2.6-2.6a2.3 2.3 0 0 0 3.2 0l2.6 2.6zm9.5-9.5l-4.2 4.2-2.6-2.6a2.3 2.3 0 0 0 0-3.2l2.6-2.6z" fill="currentColor"/></svg></span>
+        <div><h2>Pague com Pix</h2><p>${c.modo === "entrega" ? `Itens: <strong>${moeda(c.total)}</strong> + taxa de entrega. Confirme o total no WhatsApp antes de pagar.` : `Valor: <strong>${moeda(c.total)}</strong>`}</p></div></div>
+      <div class="pix-passo"><span class="pix-num">1</span><div class="pix-chave">
+        <small>Chave Pix${CASA.pixNome ? ` · ${esc(CASA.pixNome)}` : ""}</small>
+        <strong>${esc(CASA.pix)}</strong>
+        <button class="btn ${c.pixCopiado ? "btn-secundario" : "btn-primario"} btn-bloco" data-acao="copiar-pix">${c.pixCopiado ? `${icone("check")} Chave copiada` : "Copiar chave Pix"}</button>
+      </div></div>
+      ${c.pixCopiado ? `<div class="pix-passo pix-passo-2"><span class="pix-num">2</span><div>
+        <p class="pix-dica">Pagou no app do seu banco? Envie o comprovante. Seu pedido e seus dados já vão escritos na mensagem: é só anexar o print pelo clipe e enviar.</p>
+        <a class="btn btn-whats btn-bloco" href="${linkWhatsApp(mensagemComprovante(c))}" target="_blank" rel="noopener">${icone("whatsapp")} Já paguei, enviar comprovante</a>
+      </div></div>` : `<p class="pix-dica">Copie a chave, pague no app do seu banco e volte aqui para enviar o comprovante.</p>`}
+    </section>`;
+  }
+  async function copiarPix() {
+    let ok = false;
+    try { await navigator.clipboard.writeText(CASA.pix); ok = true; } catch (e) {
+      const campo = document.createElement("textarea");
+      campo.value = CASA.pix; campo.setAttribute("readonly", ""); campo.style.cssText = "position:fixed;opacity:0";
+      document.body.appendChild(campo); campo.select();
+      try { ok = document.execCommand("copy"); } catch (e2) {}
+      campo.remove();
+    }
+    mostrarToast(ok ? "Chave Pix copiada. Agora é só pagar no app do banco." : `Não deu para copiar. Chave: ${CASA.pix}`);
+    if (estado.confirmacao) { estado.confirmacao.pixCopiado = true; guardarConfirmacao(); }
+    render();
   }
 
   function vistaConfirmacao() {
@@ -1444,6 +1502,7 @@
       <p class="olho">Pedido enviado</p>
       <h1>Obrigado, ${esc(primeiroNome(confirmacao.nome))}!</h1>
       <p>Seu pedido de <strong>${moeda(confirmacao.total)}</strong> foi aberto no WhatsApp da CreMarie. ${confirmacao.modo === "entrega" ? "A taxa de entrega será combinada no atendimento." : "A retirada é no balcão."}</p>
+      ${caixaPix(confirmacao)}
       <div class="confirmacao-acoes">
         <a class="btn btn-primario" href="#/cardapio">Voltar ao cardápio</a>
         <a class="btn btn-contorno" href="${confirmacao.url}" target="_blank" rel="noopener">${icone("whatsapp")} Abrir o WhatsApp</a>
@@ -1752,6 +1811,9 @@
         Conta.salvarPerfil({ avatar: `icone:${alvo.dataset.icone}` })
           .then(() => { contaEstado.escolhendo = false; render(); mostrarToast("Ícone atualizado."); })
           .catch((e) => mostrarToast(e.message));
+        break;
+      case "copiar-pix":
+        copiarPix();
         break;
       case "conta-sair":
         Conta.sair(); contaEstado.pedidos = null; contaEstado.escolhendo = false; contaEstado.modo = "entrar";

@@ -13,6 +13,9 @@ const CASA = {
   referencia: "na lateral da Prefeitura",
   whatsapp: "5516997540121",
   whatsappExibicao: "(16) 99754-0121",
+  /* Pix: preencha a chave e o nome de quem recebe. Vazio = a caixa do Pix não aparece. */
+  pix: "",
+  pixNome: "",
   telefone: "5516996437793",
   telefoneExibicao: "(16) 99643-7793",
   /* Dados do responsável pelos dados pessoais (LGPD). Preencha o CNPJ e a razão

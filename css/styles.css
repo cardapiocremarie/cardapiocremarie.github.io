@@ -3173,3 +3173,22 @@ body.festa-aberta { overflow: hidden; }
 .nivel-etiqueta .insignia { position: static; width: 20px; height: 20px; min-width: 0; min-height: 0; border: 0; box-shadow: none; }
 .nota-conquista { margin-top: 10px; color: var(--morango-forte); }
 @media (prefers-reduced-motion: reduce) { .moldura.moldura-75::before, .moldura.moldura-100::before { animation: none; } }
+
+/* ---------- Pagamento por Pix na tela de pedido enviado ---------- */
+.pix-caixa { margin: 20px 0 4px; padding: 16px; text-align: left; border-radius: 20px !important; background: linear-gradient(170deg, rgba(43,184,194,0.14), rgba(17,16,19,0.95) 55%); border: 1px solid rgba(43,184,194,0.32); }
+.pix-topo { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; }
+.pix-marca { width: 42px; height: 42px; flex: none; display: grid; place-items: center; border-radius: 12px !important; background: #2bb8c2; color: #00191b; }
+.pix-marca svg { width: 24px; height: 24px; }
+.pix-topo h2 { margin: 0; font-size: 18px; font-weight: 800; text-transform: none; letter-spacing: -0.01em; }
+.pix-topo p { margin: 2px 0 0; font-size: 13.5px; line-height: 1.4; color: var(--mudo); }
+.pix-topo strong { color: var(--tinta); }
+.pix-passo { display: flex; gap: 12px; align-items: flex-start; }
+.pix-passo > div { flex: 1; min-width: 0; }
+.pix-passo-2 { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--linha); animation: pixAparece .4s ease both; }
+@keyframes pixAparece { from { opacity: 0; transform: translateY(8px); } }
+.pix-num { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 50% !important; font-size: 13px; font-weight: 800; background: rgba(247,244,238,0.1); color: var(--tinta); }
+.pix-chave small { display: block; font-size: 12px; color: var(--mudo); }
+.pix-chave strong { display: block; margin: 4px 0 10px; padding: 10px 12px; border-radius: 12px !important; background: #000; border: 1px dashed rgba(247,244,238,0.25); font-family: var(--fonte-mono); font-size: 14px; word-break: break-all; color: var(--tinta); user-select: all; }
+.pix-dica { margin: 10px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--mudo); }
+.pix-passo-2 .pix-dica { margin: 2px 0 10px; }
+@media (prefers-reduced-motion: reduce) { .pix-passo-2 { animation: none; } }
