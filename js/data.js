@@ -1273,8 +1273,6 @@ const PRODUTOS = [
 const CORRECOES = [
   { id: "machiato", campo: "preco", de: 9, para: 8 },
   { id: "milk-shake", campo: "preco", de: 13, para: 12 },
-  { id: "milk-shake", campo: "grupos" },
-  { id: "cascao", campo: "grupos" },
   { id: "almoco-especial", campo: "foto", de: null },
   /* doces passaram para a categoria Vitrine de Doces */
   { id: "banoffe", campo: "cat", de: "bolos" },

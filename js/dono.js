@@ -65,14 +65,12 @@ const Dono = (() => {
     if (salvando || !pendentes.size) return;
     salvando = true; pintar();
     const lista = [...pendentes.entries()];
-    let falhou = 0;
-    for (const [id, novo] of lista) {
-      try { await Loja.rpc("ajustar_estoque", { p_id: id, p_novo: novo }); pendentes.delete(id); }
-      catch (e) { falhou += 1; }
-    }
+    const res = await Promise.allSettled(lista.map(([id, novo]) => Loja.rpc("ajustar_estoque", { p_id: id, p_novo: novo }).then(() => pendentes.delete(id))));
+    const falhou = res.filter((r) => r.status === "rejected").length;
     salvando = false;
-    await carregar();
-    await Loja.carregar().catch(() => {});
+    await atualizar("produtos").catch(() => {});
+    pintar();
+    Loja.carregar().catch(() => {});
     toast(falhou ? `Não deu para salvar ${falhou} item(ns). Tente de novo.` : "Alterações salvas! Os clientes já veem o estoque novo.");
   }
   const barraSalvar = () => pendentes.size ? `<div class="dono-salvar" role="region" aria-label="Alterações não salvas">
@@ -91,23 +89,43 @@ const Dono = (() => {
         await Loja.privado("/rest/v1/loja?id=eq.1", { metodo: "PATCH", corpo: { adicionais: ADICIONAIS } });
         await Loja.privado("/rest/v1/produtos", { metodo: "POST", corpo: Loja.PADRAO.map(Loja.paraBanco) });
         produtos = await Loja.privado("/rest/v1/produtos?select=*&order=ordem,nome");
-      } else if (await sincronizar(produtos)) {
+      } else if (!sincronizado && await sincronizar(produtos)) {
         produtos = await Loja.privado("/rest/v1/produtos?select=*&order=ordem,nome");
       }
       const [pedidos, loja] = await Promise.all([
-        Loja.privado(`/rest/v1/pedidos?select=*&criado_em=gte.${desde}&order=criado_em.desc&limit=1000`),
+        Loja.privado(PEDIDOS_30D()),
         Loja.privado("/rest/v1/loja?select=modo")]);
-      d = { produtos, pedidos, modo: loja[0].modo };
+      sincronizado = true;
+      d = { produtos: produtos.filter(visivelNoPainel), pedidos, modo: loja[0].modo };
     } catch (e) { erro = falha(e); }
     carregando = false;
     pintar();
   }
-  async function fazer(fn, ok) {
+  /* itens apagados que vieram do cardápio original ficam marcados (não voltam na sincronização) */
+  const REMOVIDO = "_removido";
+  const visivelNoPainel = (p) => p.cat !== REMOVIDO;
+  let sincronizado = false;
+  /* recarrega só o que mudou, num pedido só */
+  const PEDIDOS_30D = () => `/rest/v1/pedidos?select=*&criado_em=gte.${new Date(Date.now() - 30 * 864e5).toISOString()}&order=criado_em.desc&limit=1000`;
+  async function atualizar(parte) {
+    if (!d) return carregar();
+    if (parte === "produtos") d.produtos = (await Loja.privado("/rest/v1/produtos?select=*&order=ordem,nome")).filter(visivelNoPainel);
+    else if (parte === "pedidos") d.pedidos = await Loja.privado(PEDIDOS_30D());
+    else if (parte === "loja") d.modo = (await Loja.privado("/rest/v1/loja?select=modo"))[0].modo;
+    else if (parte === "tudo") {
+      const [produtos, pedidos] = await Promise.all([Loja.privado("/rest/v1/produtos?select=*&order=ordem,nome"), Loja.privado(PEDIDOS_30D())]);
+      d.produtos = produtos.filter(visivelNoPainel); d.pedidos = pedidos;
+    }
+  }
+  /* faz a ação, avisa na hora e atualiza a tela; o catálogo dos clientes atualiza em segundo plano */
+  async function fazer(fn, ok, parte = "produtos", local) {
     try {
       await fn();
-      await carregar();
-      await Loja.carregar().catch(() => {});
+      if (local && d) { local(d); pintar(); }
       if (ok) toast(ok);
+      await atualizar(parte).catch(() => {});
+      pintar();
+      if (parte !== "pedidos") Loja.carregar().then(() => { if (!visivel()) C.render(); }).catch(() => {});
       return true;
     } catch (e) { toast(falha(e)); pintar(); return false; }
   }
@@ -387,7 +405,7 @@ const Dono = (() => {
       case "filtro-estoque": soAlerta = v === "repor"; pintar(); break;
       case "ver-pedidos": verFechados = v === "fechados"; cancelar = null; pintar(); break;
       case "recarregar": if (pendentes.size) { toast("Salve ou desfaça as alterações antes de atualizar."); break; } erro = ""; carregar(); break;
-      case "modo": fazer(() => Loja.privado("/rest/v1/loja?id=eq.1", { metodo: "PATCH", corpo: { modo: v } }), "Loja atualizada."); break;
+      case "modo": { const antes = d.modo; d.modo = v; pintar(); fazer(() => Loja.privado("/rest/v1/loja?id=eq.1", { metodo: "PATCH", corpo: { modo: v } }), "Loja atualizada.", "loja").then((ok) => { if (!ok) { d.modo = antes; pintar(); } }); break; }
       case "delta": {
         const atual = pendentes.has(id) ? pendentes.get(id) : item.estoque;
         pendentes.set(id, Math.max(0, (atual || 0) + Number(v)));
@@ -406,14 +424,29 @@ const Dono = (() => {
         if (hist && hist.id === id) { hist = null; pintar(); break; }
         try { hist = { id, l: await Loja.privado(`/rest/v1/movimentos?produto_id=eq.${id}&order=id.desc&limit=15`) }; } catch (e) { toast(falha(e)); }
         pintar(); break;
-      case "status": b.disabled = true; cancelar = null; fazer(() => Loja.rpc("mudar_status", { p_id: id, p_status: v }), "Pedido atualizado."); break;
+      case "status": {
+        b.disabled = true; cancelar = null;
+        const ped = d.pedidos.find((x) => x.id === id);
+        fazer(() => Loja.rpc("mudar_status", { p_id: id, p_status: v }), v === "entregue" ? "Entregue! Já conta como venda." : v === "cancelado" ? "Pedido cancelado." : "Pedido atualizado.", v === "cancelado" ? "tudo" : "pedidos", () => { if (ped) ped.status = v; })
+          ;
+        break;
+      }
       case "cancelar": cancelar = id || null; pintar(); break;
-      case "ativo": fazer(() => patch(id, { ativo: !item.ativo }), item.ativo ? "Item oculto." : "Item visível."); break;
+      case "ativo": { const novo = !item.ativo; fazer(() => patch(id, { ativo: novo }), novo ? "Item visível no cardápio." : "Item oculto do cardápio.", "produtos", () => { item.ativo = novo; }); break; }
       case "novo": editando = { cat: CATEGORIAS[0].id, grupos: [] }; remover = false; pintar(); scrollTo(0, 0); break;
       case "editar": editando = item; remover = false; pintar(); scrollTo(0, 0); break;
       case "voltar": editando = null; pintar(); break;
       case "remover": remover = true; pintar(); break;
-      case "apagar": { const alvo = editando.id; editando = null; fazer(() => Loja.privado(`/rest/v1/produtos?id=eq.${alvo}`, { metodo: "DELETE" }), "Item apagado."); break; }
+      case "apagar": {
+        const alvo = editando.id; editando = null; remover = false;
+        const doCardapioOriginal = Loja.PADRAO.some((p) => p.id === alvo);
+        fazer(() => doCardapioOriginal
+            ? patch(alvo, { ativo: false, cat: REMOVIDO })
+            : Loja.privado(`/rest/v1/produtos?id=eq.${encodeURIComponent(alvo)}`, { metodo: "DELETE" }),
+          "Item apagado.", "produtos", (dd) => { dd.produtos = dd.produtos.filter((p) => p.id !== alvo); });
+        scrollTo(0, 0);
+        break;
+      }
       case "sair": Loja.sair(); d = null; erro = ""; aba = "painel"; pintar(); break;
     }
   });
