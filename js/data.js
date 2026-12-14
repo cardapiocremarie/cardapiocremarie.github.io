@@ -292,6 +292,7 @@ const PRODUTOS = [
   },
   {
     id: "chocolate-quente-chantilly",
+    foto: "assets/fotos/chocolate-quente-chantilly.webp",
     cat: "chocolates",
     nome: "Chocolate Quente com Chantilly",
     preco: 14,
@@ -299,6 +300,7 @@ const PRODUTOS = [
   },
   {
     id: "chocolate-gelado",
+    foto: "assets/fotos/chocolate-gelado.webp",
     cat: "chocolates",
     nome: "Chocolate Gelado",
     preco: 12,
@@ -322,6 +324,7 @@ const PRODUTOS = [
   },
   {
     id: "chocolate-cremoso-chantilly",
+    foto: "assets/fotos/chocolate-cremoso-chantilly.webp",
     cat: "chocolates",
     nome: "Chocolate Cremoso com Chantilly",
     preco: 14,
@@ -331,6 +334,7 @@ const PRODUTOS = [
   /* ---------------- VITAMINAS, SODAS, CHÁS E SUCOS ---------------- */
   {
     id: "vitamina",
+    foto: "assets/fotos/vitamina.webp",
     cat: "vitaminas",
     nome: "Vitamina",
     preco: 12,
@@ -361,6 +365,7 @@ const PRODUTOS = [
   },
   {
     id: "cha-pessego",
+    foto: "assets/fotos/cha-pessego.webp",
     cat: "vitaminas",
     nome: "Chá de Pêssego",
     preco: 14,
@@ -368,6 +373,7 @@ const PRODUTOS = [
   },
   {
     id: "cha-chai",
+    foto: "assets/fotos/cha-chai.webp",
     cat: "vitaminas",
     nome: "Chá Chai",
     preco: 14,
@@ -375,6 +381,7 @@ const PRODUTOS = [
   },
   {
     id: "suco-natural",
+    foto: "assets/fotos/suco-natural.webp",
     cat: "vitaminas",
     nome: "Suco Natural",
     nota: "Consultar",
@@ -586,6 +593,7 @@ const PRODUTOS = [
   },
   {
     id: "mega-creme",
+    foto: "assets/fotos/mega-creme.webp",
     cat: "sorvetes",
     nome: "Mega Creme",
     preco: 10,
