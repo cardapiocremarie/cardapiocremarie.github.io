@@ -1021,6 +1021,7 @@ const PRODUTOS = [
   },
   {
     id: "batata-simples",
+    foto: "assets/fotos/batata-simples.webp",
     cat: "porcoes",
     nome: "Batata Simples",
     preco: 20,
@@ -1028,6 +1029,7 @@ const PRODUTOS = [
   },
   {
     id: "batata-queijo-bacon",
+    foto: "assets/fotos/batata-queijo-bacon.webp",
     cat: "porcoes",
     nome: "Batata com Queijo e Bacon",
     preco: 35,
@@ -1035,6 +1037,7 @@ const PRODUTOS = [
   },
   {
     id: "batata-cheddar-bacon",
+    foto: "assets/fotos/batata-cheddar-bacon.webp",
     cat: "porcoes",
     nome: "Batata com Cheddar e Bacon",
     preco: 35,
@@ -1042,6 +1045,7 @@ const PRODUTOS = [
   },
   {
     id: "batata-catupiry-bacon",
+    foto: "assets/fotos/batata-catupiry-bacon.webp",
     cat: "porcoes",
     nome: "Batata com Catupiry e Bacon",
     preco: 35,
