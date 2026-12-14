@@ -21,7 +21,7 @@ const CASA = {
   telefoneExibicao: "(16) 99643-7793",
   /* Dados do responsável pelos dados pessoais (LGPD). Preencha o CNPJ e a razão
      social quando a casa enviar; vazio = não aparece na política. */
-  razaoSocial: "",
+  razaoSocial: "68.972.536 SELEN SABRINA MARIA RANU SANTIAGO",
   cnpj: "68.972.536/0001-02",
   emailPrivacidade: "",
   politicaAtualizada: "13/12/2026",
