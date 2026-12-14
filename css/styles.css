@@ -3207,3 +3207,13 @@ body.festa-aberta { overflow: hidden; }
 .pix-status.ok { color: var(--morango-forte); background: rgba(43,184,194,0.12); border-color: rgba(43,184,194,0.35); }
 .pix-status.ok::before { content: "✓ "; }
 .confirmacao-icone.pendente { background: #d9a548 !important; color: #2a1a00 !important; box-shadow: 0 0 30px rgba(233,196,106,.35) !important; }
+/* aviso de Pix pendente no topo de todas as telas */
+.lembrete-pix { position: relative; margin: 12px 0 4px; display: flex; align-items: stretch; border-radius: 16px !important; background: linear-gradient(135deg, rgba(233,196,106,0.2), rgba(233,196,106,0.08)); border: 1px solid rgba(233,196,106,0.45); overflow: hidden; }
+.lembrete-pix a { flex: 1; display: flex; gap: 12px; align-items: center; padding: 12px 6px 12px 12px; color: var(--tinta); text-decoration: none; min-width: 0; }
+.lembrete-pix-ic { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 50% !important; background: #d9a548; color: #2a1a00; }
+.lembrete-pix-ic .icone, .lembrete-pix-ic svg { width: 18px; height: 18px; }
+.lembrete-pix strong { display: block; font-size: 15px; color: #ffd27a; }
+.lembrete-pix small { display: block; font-size: 12.5px; line-height: 1.35; color: var(--tinta); opacity: .85; }
+.lembrete-pix-seta { margin-left: auto; color: #ffd27a; }
+.lembrete-pix-seta svg { width: 18px; height: 18px; }
+.lembrete-pix button { flex: none; width: 40px; border: 0; background: none; color: var(--mudo); font-size: 22px; cursor: pointer; }

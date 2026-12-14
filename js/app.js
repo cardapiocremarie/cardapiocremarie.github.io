@@ -237,7 +237,7 @@
       termos: vistaTermos,
       dono: () => (typeof Dono === "undefined" ? "" : Dono.vista())
     };
-    app.innerHTML = (vistas[estado.rota] || vistaInicio)();
+    app.innerHTML = lembretePix() + (vistas[estado.rota] || vistaInicio)();
     app.className = `app app-${estado.rota}`;
     renderTopo();
     renderNav();
@@ -1451,6 +1451,22 @@
     const salva = JSON.parse(localStorage.getItem(K_CONFIRMACAO) || "null");
     if (salva && Date.now() - (salva.quando || 0) < 12 * 3600e3) estado.confirmacao = salva;
   } catch (e) {}
+  /* Pix pendente: aviso em todas as telas até o comprovante ser enviado */
+  const pixPendente = () => {
+    const c = estado.confirmacao;
+    return !!(c && c.pixNoApp && !c.comprovanteEnviado && !c.dispensado && Date.now() - (c.quando || 0) < 12 * 3600e3);
+  };
+  function lembretePix() {
+    if (!pixPendente() || ["confirmacao", "dono"].includes(estado.rota)) return "";
+    const c = estado.confirmacao;
+    return `<div class="lembrete-pix" role="status">
+      <a href="#/confirmacao"><span class="lembrete-pix-ic">${icone("relogio")}</span><span><strong>Pedido${c.numero ? ` #${c.numero}` : ""} pendente</strong><small>Pague o Pix e envie o comprovante para confirmar</small></span><span class="lembrete-pix-seta">${icone("seta")}</span></a>
+      <button type="button" data-acao="pix-dispensar" aria-label="Dispensar aviso">×</button>
+    </div>`;
+  }
+  /* ao reabrir o app (o iPhone reabre na tela inicial), volta direto para o pedido pendente */
+  if (pixPendente() && rotaDoHash() === "inicio") history.replaceState(null, "", "#/confirmacao");
+
   function mensagemComprovante(c) {
     const l = ["✅ *COMPROVANTE DO PIX*"];
     if (c.numero) l.push(`*Pedido #${c.numero}*`);
@@ -1824,6 +1840,9 @@
         break;
       case "copiar-pix":
         copiarPix();
+        break;
+      case "pix-dispensar":
+        if (estado.confirmacao) { estado.confirmacao.dispensado = true; guardarConfirmacao(); render(); }
         break;
       case "comprovante-enviado":
         if (estado.confirmacao) { estado.confirmacao.comprovanteEnviado = true; guardarConfirmacao(); setTimeout(render, 600); }

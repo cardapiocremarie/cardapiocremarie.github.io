@@ -2,7 +2,7 @@
    Estratégia: rede primeiro (cardápio sempre atualizado quando há internet)
    e cache como reserva para uso offline. */
 
-const CACHE = "cremarie-v45";
+const CACHE = "cremarie-v46";
 const ESSENCIAIS = [
   "./",
   "./index.html",
