@@ -23,12 +23,32 @@
   const mini = (url) => (/^assets\/fotos\/[a-z0-9-]+\.webp$/.test(url || "") ? url.replace("assets/fotos/", "assets/fotos/p/") : url);
   /* deixa as miniaturas já baixadas e decodificadas na memória: trocar de aba não pisca */
   const imagensProntas = [];
+  /* Baixa as miniaturas das fotos com calma, depois que a tela já abriu e o celular está parado,
+     em lotes pequenos para não competir com o que o cliente está vendo. Em internet lenta ou
+     com economia de dados ligada, não pré-carrega. */
+  let aquecido = false;
   function aquecerImagens() {
+    if (aquecido) return;
+    const c = navigator.connection;
+    if (c && (c.saveData || /(^|-)2g|slow/.test(c.effectiveType || ""))) return;
+    aquecido = true;
+    const ocioso = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
+    const depois = () => ocioso(aquecerAgora, { timeout: 4000 });
+    if (document.readyState === "complete") setTimeout(depois, 1200);
+    else window.addEventListener("load", () => setTimeout(depois, 1200), { once: true });
+  }
+  function aquecerAgora() {
     const urls = new Set();
     PRODUTOS.forEach((p) => p.foto && urls.add(mini(p.foto)));
     SECOES.forEach((x) => urls.add(mini(x.foto)));
     (CASA.fotosVitrine || []).forEach((f) => urls.add(mini(f)));
-    urls.forEach((u) => { if (imagensProntas.some((x) => x.getAttribute("src") === u)) return; const im = new Image(); im.src = u; if (im.decode) im.decode().catch(() => {}); imagensProntas.push(im); });
+    const fila = [...urls].filter((u) => !imagensProntas.some((x) => x.getAttribute("src") === u));
+    const lote = () => {
+      const parte = fila.splice(0, 6);
+      if (!parte.length) return;
+      Promise.all(parte.map((u) => new Promise((ok) => { const im = new Image(); im.onload = im.onerror = ok; im.src = u; imagensProntas.push(im); }))).then(() => setTimeout(lote, 80));
+    };
+    lote();
   }
   const n2g = (n) => String(n).padStart(2, "0");
   const secaoDe = (id) => SECOES.find((x) => x.id === id) || SECOES.find((x) => x.cats.includes(id)) || null;
@@ -220,6 +240,19 @@
     else location.hash = `#/${rota}`;
   }
 
+  /* o código do painel do dono só é baixado por quem abre o painel */
+  let donoCarregando = null;
+  function carregarDono() {
+    if (donoCarregando) return donoCarregando;
+    donoCarregando = new Promise((ok, falha) => {
+      const sc = document.createElement("script");
+      sc.src = "js/dono.js";
+      sc.onload = () => { ok(); if (estado.rota === "dono") render(); };
+      sc.onerror = () => { donoCarregando = null; falha(); mostrarToast("Não deu para abrir o painel. Confira a internet."); };
+      document.body.appendChild(sc);
+    });
+    return donoCarregando;
+  }
   function render() {
     estado.rota = rotaDoHash();
     if (estado.ficha) fecharFicha(false);
@@ -235,7 +268,7 @@
       privacidade: vistaPrivacidade,
       conta: vistaConta,
       termos: vistaTermos,
-      dono: () => (typeof Dono === "undefined" ? "" : Dono.vista())
+      dono: () => (typeof Dono === "undefined" ? (carregarDono(), `<div class="pd-carregando"><span></span><span></span><span></span></div>`) : Dono.vista())
     };
     app.innerHTML = lembretePix() + (vistas[estado.rota] || vistaInicio)();
     app.className = `app app-${estado.rota}`;
@@ -510,7 +543,7 @@
         <a class="marca" href="#/inicio" aria-label="CreMarie Caffè e Gastronomia, início">
           <span class="marca-nome">Cre<span class="marca-azul">Marie</span></span>
         </a>
-        <span class="status-pilula ${status.aberto ? "aberto" : ""}"><span class="faixa-ponto" aria-hidden="true"></span>${esc(status.texto.replace("Aberto agora · ", "Aberto · "))}</span>
+        <span class="status-pilula ${status.aberto ? "aberto" : ""}"><span class="faixa-ponto" aria-hidden="true"></span>${(() => { const t = status.texto.replace("Aberto agora · ", "Aberto · "); const m = t.match(/^(.+?)( [—·] .+)$/); return m ? `${esc(m[1])}<span class="pilula-resto">${esc(m[2])}</span>` : esc(t); })()}</span>
         <a class="topbar-conta ${Conta.logado && nivelConta() ? "com-moldura" : ""}" href="#/conta" aria-label="${Conta.logado ? "Minha conta" : "Entrar ou criar conta"}">${Conta.logado ? Conquistas.moldura(avatarHTML(Conta.perfil), nivelConta()) : `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 20a8 8 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`}</a>
         <a class="topbar-dono" href="#/dono" aria-label="Área do Proprietário">${icone("cadeado")}</a>
       </div>`;
@@ -830,7 +863,7 @@
         <span class="prato-preco ${consultar || esgotado ? "suave" : ""}">${preco}</span>
         ${seloEstoque(produto)}
       </div>
-      ${produto.foto ? `<div class="prato-foto"><img src="${esc(mini(produto.foto))}" alt=""><span class="prato-mais" aria-hidden="true">${icone("mais")}</span></div>` : ""}
+      ${produto.foto ? `<div class="prato-foto"><img src="${esc(mini(produto.foto))}" alt="" loading="lazy" decoding="async"><span class="prato-mais" aria-hidden="true">${icone("mais")}</span></div>` : ""}
     </article>`;
   }
 
