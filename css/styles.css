@@ -3202,3 +3202,8 @@ body.festa-aberta { overflow: hidden; }
 .inst-legenda { margin: 6px 0 0; min-height: 4.4em; font-size: 15.5px; line-height: 1.45; color: var(--tinta); }
 .inst-legenda b { color: var(--morango); }
 .inst-video-dica { display: block; margin-top: 8px; font-size: 12px; color: var(--mudo); }
+.pix-status { margin: 0 0 12px; padding: 8px 12px; border-radius: 12px !important; font-size: 13.5px; font-weight: 800; color: #ffd27a; background: rgba(233,196,106,0.12); border: 1px solid rgba(233,196,106,0.35); }
+.pix-status::before { content: "⏳ "; }
+.pix-status.ok { color: var(--morango-forte); background: rgba(43,184,194,0.12); border-color: rgba(43,184,194,0.35); }
+.pix-status.ok::before { content: "✓ "; }
+.confirmacao-icone.pendente { background: #d9a548 !important; color: #2a1a00 !important; box-shadow: 0 0 30px rgba(233,196,106,.35) !important; }
