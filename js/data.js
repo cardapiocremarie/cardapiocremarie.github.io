@@ -923,6 +923,7 @@ const PRODUTOS = [
   },
   {
     id: "tilapia",
+    foto: "assets/fotos/tilapia.webp",
     cat: "porcoes",
     nome: "Tilápia",
     preco: 60,
@@ -930,6 +931,7 @@ const PRODUTOS = [
   },
   {
     id: "picanha-especial",
+    foto: "assets/fotos/picanha-especial.webp",
     cat: "porcoes",
     nome: "Picanha Especial",
     preco: 90,
@@ -937,6 +939,7 @@ const PRODUTOS = [
   },
   {
     id: "calabresa-acebolada",
+    foto: "assets/fotos/calabresa-acebolada.webp",
     cat: "porcoes",
     nome: "Calabresa Acebolada",
     preco: 40,
@@ -1053,6 +1056,7 @@ const PRODUTOS = [
   },
   {
     id: "porcao-torresmo",
+    foto: "assets/fotos/porcao-torresmo.webp",
     cat: "porcoes",
     nome: "Porção de Torresmo",
     preco: 40,
@@ -1060,6 +1064,7 @@ const PRODUTOS = [
   },
   {
     id: "porcao-mista",
+    foto: "assets/fotos/porcao-mista.webp",
     cat: "porcoes",
     nome: "Porção Mista",
     preco: 100,
@@ -1067,6 +1072,7 @@ const PRODUTOS = [
   },
   {
     id: "tabua-de-frios",
+    foto: "assets/fotos/tabua-de-frios.webp",
     cat: "porcoes",
     nome: "Tábua de Frios",
     preco: 60,
@@ -1074,6 +1080,7 @@ const PRODUTOS = [
   },
   {
     id: "aneis-de-cebola",
+    foto: "assets/fotos/aneis-de-cebola.webp",
     cat: "porcoes",
     nome: "Anéis de Cebola",
     preco: 25,
