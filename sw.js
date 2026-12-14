@@ -2,7 +2,7 @@
    Estratégia: rede primeiro (cardápio sempre atualizado quando há internet)
    e cache como reserva para uso offline. */
 
-const CACHE = "cremarie-v40";
+const CACHE = "cremarie-v41";
 const ESSENCIAIS = [
   "./",
   "./index.html",
@@ -52,6 +52,8 @@ self.addEventListener("fetch", (evento) => {
 
   /* fotos e fontes: do cache na hora (instantâneo) e atualiza em segundo plano */
   const url = new URL(requisicao.url);
+  /* vídeo: o Safari pede em partes (range); deixa direto com a rede */
+  if (/\.mp4$/.test(url.pathname)) return;
   if (url.origin === self.location.origin && /\/assets\//.test(url.pathname)) {
     evento.respondWith(
       caches.open(CACHE).then(async (cache) => {

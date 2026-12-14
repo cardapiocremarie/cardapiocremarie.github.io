@@ -26,6 +26,28 @@ const Instalar = (() => {
     celular: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19"/><path d="M10.5 18.5h3"/></svg>',
     fechar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'
   };
+  /* legenda do vídeo do iPhone, pelo tempo do vídeo (segundos) */
+  const LEGENDAS = [
+    [0, "<b>1.</b> Toque no ícone <b>☰</b> dentro da barra de endereço."],
+    [1.0, "<b>2.</b> Toque em <b>Compartilhar</b>."],
+    [4.0, "<b>3.</b> Role a lista e toque em <b>Adicionar à Tela de Início</b>."],
+    [10.1, "<b>4.</b> Toque em <b>Adicionar</b>, no canto de cima."],
+    [12.5, "<b>Pronto!</b> A CreMarie aparece na sua tela."]
+  ];
+  function ligarVideo(raiz) {
+    const v = raiz.querySelector(".inst-video video");
+    const l = raiz.querySelector(".inst-legenda");
+    if (!v || !l) return;
+    let atual = 0;
+    v.addEventListener("timeupdate", () => {
+      let i = 0;
+      LEGENDAS.forEach(([t], k) => { if (v.currentTime >= t) i = k; });
+      if (i !== atual) { atual = i; l.innerHTML = LEGENDAS[i][1]; }
+    });
+    v.addEventListener("click", () => { if (v.paused) v.play(); else v.pause(); });
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) v.removeAttribute("autoplay");
+    v.play().catch(() => {});
+  }
   const passo = (n, icone, texto) => `<li><span class="inst-num">${n}</span>${icone ? `<span class="inst-ic">${SVG[icone]}</span>` : ""}<span>${texto}</span></li>`;
 
   function passos() {
@@ -41,10 +63,14 @@ const Instalar = (() => {
         <div class="inst-link"><input readonly value="${location.origin + location.pathname}" aria-label="Link do app"><button type="button" data-instalar="copiar">Copiar</button></div>`;
     }
     if (ios) {
-      return `<ol class="inst-passos">
+      return `${outroNavegadorIOS ? "" : `<div class="inst-video">
+          <video src="assets/instalar-iphone.mp4" poster="assets/instalar-iphone.jpg" muted autoplay loop playsinline preload="metadata" aria-label="Vídeo mostrando como instalar no iPhone"></video>
+          <div class="inst-video-texto"><small>Veja como faz</small><p class="inst-legenda" aria-live="polite">${LEGENDAS[0][1]}</p><span class="inst-video-dica">O círculo mostra onde tocar.</span></div>
+        </div>`}
+        <ol class="inst-passos">
           ${passo(1, "compartilhar", outroNavegadorIOS
             ? `Toque em <b>Compartilhar</b>, no alto da tela, ao lado do endereço.`
-            : `Toque em <b>Compartilhar</b> na barra do Safari. Se não aparecer, toque antes nos <b>três pontinhos ⋯</b>.`)}
+            : `Toque no ícone <b>☰</b> dentro da barra de endereço (ou nos <b>três pontinhos ⋯</b>) e depois em <b>Compartilhar</b>.`)}
           ${passo(2, "adicionar", `Role a lista e toque em <b>Adicionar à Tela de Início</b>.`)}
           ${passo(3, null, `Toque em <b>Adicionar</b>, no canto de cima. Pronto!`)}
         </ol>
@@ -69,6 +95,7 @@ const Instalar = (() => {
         <p class="inst-sub">Fica na tela do celular como um aplicativo. Não ocupa espaço e abre até sem internet.</p>
         ${pedido && !app ? `<button type="button" class="acao-rosa inst-botao" data-instalar="agora">Instalar agora</button>` : passos()}
       </section>`;
+    ligarVideo(raiz);
     document.body.classList.add("sem-rolagem");
     const x = raiz.querySelector(".inst-x");
     if (x) x.focus({ preventScroll: true });

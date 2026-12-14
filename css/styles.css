@@ -3193,3 +3193,12 @@ body.festa-aberta { overflow: hidden; }
 .pix-passo-2 .pix-dica { margin: 2px 0 10px; }
 @media (prefers-reduced-motion: reduce) { .pix-passo-2 { animation: none; } }
 .pix-depois { display: block; margin-top: 14px; text-align: center; font-size: 13.5px; font-weight: 700; color: var(--mudo); text-decoration: underline; text-underline-offset: 3px; }
+
+/* vídeo curtinho de como instalar no iPhone */
+.inst-video { display: flex; gap: 14px; align-items: center; margin-top: 16px; padding: 10px; border-radius: 18px !important; background: rgba(43,184,194,0.08); border: 1px solid rgba(43,184,194,0.25); }
+.inst-video video { width: 112px; height: 243px; flex: none; object-fit: cover; border-radius: 16px !important; border: 3px solid #1f2229; background: #000; box-shadow: 0 10px 24px -10px rgba(0,0,0,.9); cursor: pointer; }
+.inst-video-texto { min-width: 0; }
+.inst-video-texto small { display: block; font-size: 12px; font-weight: 800; color: var(--morango-forte); }
+.inst-legenda { margin: 6px 0 0; min-height: 4.4em; font-size: 15.5px; line-height: 1.45; color: var(--tinta); }
+.inst-legenda b { color: var(--morango); }
+.inst-video-dica { display: block; margin-top: 8px; font-size: 12px; color: var(--mudo); }
