@@ -171,6 +171,7 @@ const PRODUTOS = [
   },
   {
     id: "expresso-duplo",
+    foto: "assets/fotos/expresso-duplo.webp",
     cat: "cafe",
     nome: "Expresso Duplo",
     preco: 8,
@@ -202,6 +203,7 @@ const PRODUTOS = [
   },
   {
     id: "expresso-doce-de-leite",
+    foto: "assets/fotos/expresso-doce-de-leite.webp",
     cat: "cafe",
     nome: "Expresso Doce de Leite",
     preco: 8,
@@ -209,6 +211,7 @@ const PRODUTOS = [
   },
   {
     id: "expresso-pingado",
+    foto: "assets/fotos/expresso-pingado.webp",
     cat: "cafe",
     nome: "Expresso Pingado",
     preco: 7,
@@ -216,6 +219,7 @@ const PRODUTOS = [
   },
   {
     id: "cafe-chantilly",
+    foto: "assets/fotos/cafe-chantilly.webp",
     cat: "cafe",
     nome: "Café com Chantilly",
     preco: 14,
@@ -257,6 +261,7 @@ const PRODUTOS = [
   },
   {
     id: "cappuccino-ice",
+    foto: "assets/fotos/cappuccino-ice.webp",
     cat: "cappuccino",
     nome: "Cappuccino Ice",
     preco: 15,
