@@ -95,6 +95,8 @@ const Loja = (() => {
     set modo(v) { modo = v; },
     get online() { return online; },
     esgotado: (p) => !!p && p.estoque != null && p.estoque <= 0,
+    /* contagem anônima: só o tipo e um código aleatório do aparelho */
+    registrarVisita: (tipo, aparelho) => pedir("/rest/v1/rpc/registrar_visita", { metodo: "POST", corpo: { p_tipo: tipo, p_aparelho: aparelho } }),
     criarPedido: (p, tokenCliente) => pedir("/rest/v1/rpc/criar_pedido", { metodo: "POST", corpo: { p }, token: tokenCliente }),
     async enviarFoto(blob, nome) {
       await pedir(`/storage/v1/object/fotos/${nome}`, { metodo: "POST", corpo: blob, bruto: true, token: await token(), extra: { "Content-Type": "image/jpeg" } });

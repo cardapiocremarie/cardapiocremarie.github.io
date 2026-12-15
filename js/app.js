@@ -255,6 +255,29 @@
     });
     return donoCarregando;
   }
+  /* Contagem anônima de visitas e instalações (sem nome, telefone, IP ou localização).
+     Visita: 1 vez por dia por aparelho. Instalação: quando instala ou abre pela tela inicial.
+     Aparelhos do dono (logado no painel) não entram na conta. */
+  function contarVisita() {
+    try {
+      if (Loja.logado || navigator.webdriver) return;
+      let id = localStorage.getItem("cremarie.aparelho");
+      if (!/^[a-z0-9]{12,40}$/.test(id || "")) {
+        const b = new Uint8Array(12); crypto.getRandomValues(b);
+        id = Array.from(b, (x) => (x % 36).toString(36)).join("") + Date.now().toString(36);
+        localStorage.setItem("cremarie.aparelho", id);
+      }
+      const hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+      const enviar = (tipo, chave, valor) => {
+        if (localStorage.getItem(chave) === valor) return;
+        Loja.registrarVisita(tipo, id).then(() => localStorage.setItem(chave, valor)).catch(() => {});
+      };
+      enviar("visita", "cremarie.visita-dia", hoje);
+      const instalado = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+      if (instalado) enviar("instalacao", "cremarie.instalacao", "1");
+      addEventListener("appinstalled", () => enviar("instalacao", "cremarie.instalacao", "1"), { once: true });
+    } catch (e) {}
+  }
   function render() {
     estado.rota = rotaDoHash();
     if (estado.ficha) fecharFicha(false);
@@ -485,7 +508,7 @@
         <li><strong>Itens do pedido:</strong> produtos, quantidades, opções e valor total.</li>
         <li><strong>Se você criar uma conta (opcional):</strong> e-mail, senha (guardada de forma criptografada, nem a casa vê), nome, WhatsApp, endereço de entrega, o ícone ou a foto de perfil que você escolher e o histórico dos pedidos feitos com a conta.</li>
         <li><strong>No seu aparelho:</strong> o carrinho e os dados de entrega ficam salvos no próprio celular para você não digitar de novo (veja o item 6).</li>
-      </ul><p>Não pedimos CPF, não guardamos dados de cartão e não usamos cookies de propaganda, rastreamento ou estatística.</p>`],
+      </ul><p><strong>Estatística anônima:</strong> para a casa saber quantas pessoas usam o app, contamos as visitas (uma por dia) e as instalações com um código aleatório do aparelho, sem nome, telefone, endereço ou localização. Esse código não identifica você.</p><p>Não pedimos CPF, não guardamos dados de cartão e não usamos cookies de propaganda nem rastreamento entre sites.</p>`],
       ["Para que usamos", `<ul><li>Receber, preparar e entregar o seu pedido ou encomenda.</li><li>Manter sua conta: entrar, preencher seus dados no pedido e mostrar "Meus pedidos".</li><li>Falar com você sobre o pedido (confirmação, troco, atraso, entrega).</li><li>Controlar estoque e vendas da casa.</li></ul><p>Base legal: execução do pedido que você fez (art. 7º, V, da LGPD) e, quando for o caso, cumprimento de obrigação legal (art. 7º, II). <strong>Não vendemos seus dados</strong> e não mandamos propaganda sem você pedir.</p>`],
       ["Com quem compartilhamos", `<ul>
         <li><strong>WhatsApp (Meta):</strong> o resumo do pedido é enviado pela conversa do WhatsApp que você mesmo abre.</li>
@@ -527,7 +550,7 @@
     aviso.className = "aviso-privacidade";
     aviso.setAttribute("role", "region");
     aviso.setAttribute("aria-label", "Aviso de privacidade");
-    aviso.innerHTML = `<p>Este app guarda só o essencial no seu aparelho (carrinho e dados de entrega). Sem rastreamento. <a href="#/privacidade">Política de Privacidade</a></p>
+    aviso.innerHTML = `<p>Este app guarda só o essencial no seu aparelho (carrinho e dados de entrega) e conta visitas de forma anônima, sem identificar você. <a href="#/privacidade">Política de Privacidade</a></p>
       <button type="button" class="btn-mini" data-acao="aceitar-aviso">Entendi</button>`;
     document.body.appendChild(aviso);
     document.body.classList.add("com-aviso");
@@ -1900,7 +1923,7 @@
         break;
       }
       case "apagar-dados-locais":
-        [CHAVES.carrinho, CHAVES.cliente, CHAVES.modo].forEach((k) => { try { localStorage.removeItem(k); } catch (e) { /* ok */ } });
+        [CHAVES.carrinho, CHAVES.cliente, CHAVES.modo, "cremarie.aparelho", "cremarie.visita-dia", "cremarie.instalacao"].forEach((k) => { try { localStorage.removeItem(k); } catch (e) { /* ok */ } });
         estado.carrinho = [];
         estado.cliente = { nome: "", telefone: "", endereco: "", numero: "", bairro: "", referencia: "" };
         render();
@@ -2160,6 +2183,7 @@
   /* ---------------- início ---------------- */
   render();
   atualizarLoja();
+  setTimeout(contarVisita, 2500);
   let ultimaChecagem = Date.now();
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) return;

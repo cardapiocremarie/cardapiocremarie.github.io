@@ -3426,3 +3426,9 @@ body.festa-aberta { overflow: hidden; }
 .status-pilula .pilula-resto { margin-left: -4px; }
 .pd-foto-grande.pd-foto-vazia { display: grid; place-items: center; background: var(--painel-2); color: var(--mudo); }
 .pd-foto-campo + .pd-nota { display: block; margin-top: 8px; }
+/* visitas ao app */
+.graf-barra.visitas { fill: #3f8fe6; }
+.graf-barra.visitas.hoje { fill: #5fd3db; }
+.graf-barra.visitas.vazia { fill: rgba(247,244,238,.12); }
+.pd-visitas-nums { margin: 0 0 4px; }
+.pd-visitas-nums span { line-height: 1.25; display: block; }

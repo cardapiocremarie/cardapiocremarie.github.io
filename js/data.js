@@ -24,7 +24,7 @@ const CASA = {
   razaoSocial: "68.972.536 SELEN SABRINA MARIA RANU SANTIAGO",
   cnpj: "68.972.536/0001-02",
   emailPrivacidade: "selencremarie5@gmail.com",
-  politicaAtualizada: "13/12/2026",
+  politicaAtualizada: "15/12/2026",
   instagram: "https://www.instagram.com/cremariecaffeegastronomia",
   instagramExibicao: "@cremariecaffeegastronomia",
   facebook: "https://www.facebook.com/cremarie.gastronomia",

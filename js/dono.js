@@ -92,11 +92,12 @@ const Dono = (() => {
       } else if (!sincronizado && await sincronizar(produtos)) {
         produtos = await Loja.privado("/rest/v1/produtos?select=*&order=ordem,nome");
       }
-      const [pedidos, loja] = await Promise.all([
+      const [pedidos, loja, visitas] = await Promise.all([
         Loja.privado(PEDIDOS_30D()),
-        Loja.privado("/rest/v1/loja?select=modo")]);
+        Loja.privado("/rest/v1/loja?select=modo"),
+        Loja.rpc("resumo_visitas", { p_dias: 30 }).catch(() => null)]); // null: contagem ainda não instalada no banco
       sincronizado = true;
-      d = { produtos: produtos.filter(visivelNoPainel), pedidos, modo: loja[0].modo };
+      d = { produtos: produtos.filter(visivelNoPainel), pedidos, modo: loja[0].modo, visitas };
     } catch (e) { erro = falha(e); }
     carregando = false;
     pintar();
@@ -206,6 +207,41 @@ const Dono = (() => {
     </section>`;
   }
 
+  /* Visitas e instalações do app (contagem anônima) */
+  function cartaoVisitas() {
+    const v = d.visitas;
+    if (!v || !Array.isArray(v.dias)) return "";
+    const dias = v.dias.slice(-periodo);
+    const hoje = v.dias[v.dias.length - 1] || { visitas: 0, instalacoes: 0 };
+    const max = Math.max(1, ...dias.map((x) => x.visitas));
+    const instMes = v.dias.reduce((s, x) => s + x.instalacoes, 0);
+    const pedidosMes = d.pedidos.filter((p) => p.status !== "cancelado").length;
+    const conv = v.unicos_30 ? Math.round((pedidosMes / v.unicos_30) * 100) : 0;
+    const W = 320, H = 86, base = 70, gap = periodo === 7 ? 10 : 3, larg = (W - gap * (dias.length - 1)) / dias.length;
+    const nomes = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+    const barras = dias.map((x, i) => {
+      const h = x.visitas ? Math.max(4, ((base - 12) * x.visitas) / max) : 2;
+      const xx = i * (larg + gap), ehHoje = i === dias.length - 1;
+      const [a, m, dd] = String(x.dia).split("-").map(Number);
+      const rot = periodo === 7 ? nomes[new Date(Date.UTC(a, m - 1, dd, 12)).getUTCDay()] : String(dd);
+      return `<g><title>${String(dd).padStart(2, "0")}/${String(m).padStart(2, "0")}: ${x.visitas} visita(s), ${x.instalacoes} instalação(ões)</title>
+        <rect x="${xx.toFixed(1)}" y="${(base - h).toFixed(1)}" width="${larg.toFixed(1)}" height="${h.toFixed(1)}" rx="${periodo === 7 ? 5 : 2}" class="graf-barra visitas ${ehHoje ? "hoje" : ""} ${x.visitas ? "" : "vazia"}"/>
+        ${periodo === 7 && x.visitas ? `<text x="${(xx + larg / 2).toFixed(1)}" y="${(base - h - 4).toFixed(1)}" class="graf-valor">${x.visitas}</text>` : ""}
+        ${periodo === 7 || i % 5 === 4 || ehHoje ? `<text x="${(xx + larg / 2).toFixed(1)}" y="${H - 2}" class="graf-dia ${ehHoje ? "hoje" : ""}">${ehHoje ? "hoje" : rot}</text>` : ""}</g>`;
+    }).join("");
+    return `<section class="pd-cartao">
+      <div class="pd-cartao-topo"><h2>Visitas ao app</h2><span class="pd-sub">${periodo} dias</span></div>
+      <div class="pd-mini-nums pd-visitas-nums">
+        <div><strong>${hoje.visitas}</strong><span>hoje</span></div>
+        <div><strong>${periodo === 7 ? v.unicos_7 : v.unicos_30}</strong><span>pessoas em ${periodo} dias</span></div>
+        <div><strong>${v.instalacoes_total}</strong><span>instalaram${instMes ? ` (+${instMes} no mês)` : ""}</span></div>
+      </div>
+      <svg class="graf-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Visitas por dia"><line x1="0" y1="${base + 0.5}" x2="${W}" y2="${base + 0.5}" class="graf-eixo"/>${barras}</svg>
+      ${v.unicos_30 ? `<p class="pd-nota">Nos últimos 30 dias, <strong>${v.unicos_30}</strong> ${v.unicos_30 === 1 ? "pessoa abriu" : "pessoas abriram"} o app e foram feitos <strong>${pedidosMes}</strong> ${pedidosMes === 1 ? "pedido" : "pedidos"} (${conv}% de conversão).</p>` : `<p class="pd-nota">As visitas começam a aparecer aqui assim que os clientes abrirem o app.</p>`}
+      <p class="pd-nota">Contagem anônima: cada celular conta 1 vez por dia. Os celulares dos donos não entram.</p>
+    </section>`;
+  }
+
   /* Resumo: o que importa agora, em ordem */
   function painel() {
     const hoje = d.pedidos.filter((p) => dia(p.criado_em) === dia(Date.now()) && vendido(p));
@@ -234,6 +270,7 @@ const Dono = (() => {
         <span><strong>${baixos.length} ${baixos.length === 1 ? "item acabando" : "itens acabando"}</strong><small>${esc(baixos.slice(0, 3).map((p) => p.nome).join(", "))}${baixos.length > 3 ? "..." : ""}</small></span>
         <span class="pd-seta">${icone("seta")}</span></button>` : ""}
       ${grafico()}
+      ${cartaoVisitas()}
       <section class="pd-cartao">
         <div class="pd-cartao-topo"><h2>Mais vendidos</h2><span class="pd-sub">30 dias</span></div>
         ${top.length ? `<ol class="pd-top">${top.map(([n, q]) => `<li><span class="pd-top-nome">${esc(n)}</span><span class="pd-top-barra"><i style="width:${Math.round((q / maxTop) * 100)}%"></i></span><strong>${q}</strong></li>`).join("")}</ol>` : `<p class="pd-vazio">Ainda não há vendas entregues.</p>`}
