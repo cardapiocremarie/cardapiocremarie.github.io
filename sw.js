@@ -2,7 +2,7 @@
    Estratégia: rede primeiro (cardápio sempre atualizado quando há internet)
    e cache como reserva para uso offline. */
 
-const CACHE = "cremarie-v59";
+const CACHE = "cremarie-v60";
 const ESSENCIAIS = [
   "./",
   "./index.html",
@@ -85,4 +85,28 @@ self.addEventListener("fetch", (evento) => {
         throw new Error("Sem conexão e sem cópia em cache.");
       })
   );
+});
+
+/* Notificações do pedido (enviadas pela CreMarie quando o status muda) */
+self.addEventListener("push", (evento) => {
+  let d = {};
+  try { d = evento.data ? evento.data.json() : {}; } catch (e) { d = { title: "CreMarie", body: evento.data ? evento.data.text() : "" }; }
+  evento.waitUntil(self.registration.showNotification(d.title || "CreMarie", {
+    body: d.body || "Seu pedido foi atualizado.",
+    icon: "assets/icone-192.png",
+    badge: "assets/icone-192.png",
+    tag: d.tag || "pedido",
+    renotify: true,
+    data: { url: d.url || "./#/confirmacao" }
+  }));
+});
+self.addEventListener("notificationclick", (evento) => {
+  evento.notification.close();
+  const alvo = (evento.notification.data && evento.notification.data.url) || "./#/confirmacao";
+  evento.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((janelas) => {
+    for (const j of janelas) {
+      if ("focus" in j) { j.navigate && j.navigate(alvo).catch(() => {}); return j.focus(); }
+    }
+    return self.clients.openWindow(alvo);
+  }));
 });

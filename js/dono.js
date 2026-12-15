@@ -5,6 +5,8 @@ const Dono = (() => {
   const STATUS = { recebido: "Recebido", preparo: "Em preparo", caminho: "A caminho", entregue: "Entregue", cancelado: "Cancelado" };
   const PROX = { recebido: "preparo", preparo: "caminho", caminho: "entregue" };
   /* retirada não passa por "A caminho" */
+  /* avisa o celular do cliente (se ele ativou os avisos); se falhar, o app do cliente ainda mostra o andamento */
+  const avisarCliente = (id) => { Loja.privado("/functions/v1/notificar-pedido", { metodo: "POST", corpo: { pedido_id: id } }).catch(() => {}); };
   const proximo = (p) => (p.modo !== "entrega" && p.status === "preparo" ? "entregue" : PROX[p.status]);
   /* só é venda o pedido confirmado e marcado como Entregue */
   const vendido = (p) => p.status === "entregue";
@@ -480,7 +482,7 @@ const Dono = (() => {
       case "status": {
         b.disabled = true; cancelar = null;
         const ped = d.pedidos.find((x) => x.id === id);
-        fazer(() => Loja.rpc("mudar_status", { p_id: id, p_status: v }), v === "entregue" ? "Entregue! Já conta como venda." : v === "cancelado" ? "Pedido cancelado." : "Pedido atualizado.", v === "cancelado" ? "tudo" : "pedidos", () => { if (ped) ped.status = v; })
+        fazer(() => Loja.rpc("mudar_status", { p_id: id, p_status: v }).then((r) => { avisarCliente(id); return r; }), v === "entregue" ? "Entregue! Já conta como venda." : v === "cancelado" ? "Pedido cancelado." : "Pedido atualizado.", v === "cancelado" ? "tudo" : "pedidos", () => { if (ped) ped.status = v; })
           ;
         break;
       }

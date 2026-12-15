@@ -3432,3 +3432,29 @@ body.festa-aberta { overflow: hidden; }
 .graf-barra.visitas.vazia { fill: rgba(247,244,238,.12); }
 .pd-visitas-nums { margin: 0 0 4px; }
 .pd-visitas-nums span { line-height: 1.25; display: block; }
+
+/* ---------- Acompanhar o pedido ---------- */
+.acomp { margin: 16px 0 4px; padding: 16px; text-align: left; border-radius: 20px !important; background: var(--branco); border: 1px solid var(--areia); }
+.acomp-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.acomp-topo h2 { margin: 0; font-size: 17px; font-weight: 800; text-transform: none; letter-spacing: -0.01em; }
+.acomp-vivo { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--morango-forte); }
+.acomp-vivo::before { content: ""; width: 8px; height: 8px; border-radius: 50% !important; background: var(--morango); animation: acomp-pulso 1.6s ease-in-out infinite; }
+@keyframes acomp-pulso { 50% { opacity: .35; } }
+.acomp-passos { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.acomp-passos li { position: relative; display: flex; align-items: center; gap: 12px; padding: 7px 0; font-size: 15px; color: var(--cafe-suave); }
+.acomp-passos li + li::before { content: ""; position: absolute; left: 15px; top: -9px; height: 18px; width: 2px; background: var(--areia); }
+.acomp-passos li.feito + li::before, .acomp-passos li.feito + li.atual::before { background: var(--morango); }
+.acomp-ic { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 50% !important; background: var(--areia); color: var(--cafe-suave); position: relative; z-index: 1; }
+.acomp-ic svg { width: 16px; height: 16px; }
+.acomp-passos li.feito { color: var(--tinta, var(--baunilha)); }
+.acomp-passos li.feito .acomp-ic { background: var(--morango); color: #00191b; }
+.acomp-passos li.atual { color: var(--baunilha); font-weight: 800; }
+.acomp-passos li.atual .acomp-ic { background: rgba(43,184,194,0.18); color: var(--morango-forte); box-shadow: 0 0 0 2px var(--morango); }
+.acomp-avisos { display: flex; gap: 8px; align-items: flex-start; margin: 14px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--cafe-suave); }
+.acomp-avisos svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+.acomp-avisos.ok { color: var(--morango-forte); }
+.acomp-botao { margin-top: 14px; gap: 8px; }
+.acomp-botao svg { width: 18px; height: 18px; }
+.acomp-cancelado { border-color: rgba(255,154,143,0.4); }
+.acomp-cancelado p { margin: 6px 0 0; color: var(--cafe-suave); font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .acomp-vivo::before { animation: none; } }

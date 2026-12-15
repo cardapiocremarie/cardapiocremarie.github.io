@@ -14,6 +14,8 @@ const CASA = {
   whatsapp: "5516997540121",
   whatsappExibicao: "(16) 99754-0121",
   /* Pix: preencha a chave e o nome de quem recebe. Vazio = a caixa do Pix não aparece. */
+  /* chave pública das notificações do pedido (a privada fica só no Supabase) */
+  vapidPublica: "BBysjmNmJ0nsJzfgVFgVUGpr36xsj0zZyb49j4A84qa7yPBzjynD1s345Nmpr3eKRRpC-gDGZtPl4MJrkXyx0LI",
   pix: "68972536000102",
   pixExibicao: "68.972.536/0001-02 (CNPJ)",
   pixNome: "Selen Sabrina Maria Ranu Santiago",

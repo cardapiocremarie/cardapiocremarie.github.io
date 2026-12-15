@@ -1512,7 +1512,7 @@
   /* Pix pendente: aviso em todas as telas até o comprovante ser enviado */
   const pixPendente = () => {
     const c = estado.confirmacao;
-    return !!(c && c.pixNoApp && !c.comprovanteEnviado && !c.dispensado && Date.now() - (c.quando || 0) < 12 * 3600e3);
+    return !!(c && c.pixNoApp && !c.comprovanteEnviado && !c.dispensado && (!c.statusAtual || c.statusAtual === "recebido") && Date.now() - (c.quando || 0) < 12 * 3600e3);
   };
   function lembretePix() {
     if (!pixPendente() || ["confirmacao", "dono"].includes(estado.rota)) return "";
@@ -1525,6 +1525,74 @@
   /* ao reabrir o app (o iPhone reabre na tela inicial), volta direto para o pedido pendente */
   if (pixPendente() && rotaDoHash() === "inicio") history.replaceState(null, "", "#/confirmacao");
 
+  /* ---------- Acompanhar o pedido e avisos no celular ---------- */
+  const ehIphone = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const appInstalado = () => navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+  const pushDisponivel = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && !!CASA.vapidPublica;
+  const pedidoAtivo = (c) => !!(c && c.numero && Date.now() - (c.quando || 0) < 24 * 3600e3 && !["entregue", "cancelado"].includes(c.statusAtual));
+  const AVISO_STATUS = {
+    preparo: (c) => (c.pagamento === "pix" ? "Pagamento confirmado! Seu pedido está sendo preparado." : "Seu pedido começou a ser preparado!"),
+    caminho: () => "Seu pedido saiu para entrega!",
+    entregue: (c) => (c.modo === "entrega" ? "Pedido entregue. Bom apetite!" : "Pedido retirado. Obrigado!"),
+    cancelado: () => "Seu pedido foi cancelado. Fale com a CreMarie no WhatsApp."
+  };
+  async function conferirPedido() {
+    const c = estado.confirmacao;
+    if (!pedidoAtivo(c) || document.hidden) return;
+    try {
+      const r = await Loja.acompanharPedido(c.numero, c.telefone);
+      if (!r || !r.status || r.status === c.statusAtual) return;
+      const mudou = !!c.statusAtual || r.status !== "recebido";
+      c.statusAtual = r.status; guardarConfirmacao();
+      if (mudou && AVISO_STATUS[r.status]) mostrarToast(AVISO_STATUS[r.status](c));
+      if (!estado.ficha && !(document.activeElement && document.activeElement.matches("input, textarea"))) render();
+    } catch (e) { /* sem internet: tenta de novo depois */ }
+  }
+  setInterval(conferirPedido, 20000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) conferirPedido(); });
+  async function ativarAvisos() {
+    const c = estado.confirmacao;
+    if (!c || !c.numero) return;
+    try {
+      const permissao = await Notification.requestPermission();
+      if (permissao !== "granted") { mostrarToast("Tudo bem! Você ainda vê o andamento aqui no app."); c.avisos = "negado"; guardarConfirmacao(); render(); return; }
+      const reg = await navigator.serviceWorker.ready;
+      const chave = Uint8Array.from(atob(CASA.vapidPublica.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (CASA.vapidPublica.length % 4)) % 4)), (x) => x.charCodeAt(0));
+      const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chave }));
+      const ok = await Loja.salvarInscricao(c.numero, c.telefone, sub.toJSON());
+      if (ok === false) throw new Error("pedido");
+      c.avisos = "ativo"; guardarConfirmacao(); render();
+      mostrarToast("Pronto! Você vai receber os avisos do pedido no celular.");
+    } catch (e) {
+      mostrarToast("Não deu para ativar os avisos agora. Você ainda vê o andamento aqui no app.");
+    }
+  }
+  function acompanhamento(c) {
+    if (!c || !c.numero) return "";
+    const st = c.statusAtual || "recebido";
+    if (st === "cancelado") return `<section class="acomp acomp-cancelado"><h2>Pedido #${c.numero} cancelado</h2><p>Se tiver alguma dúvida, fale com a CreMarie pelo WhatsApp.</p></section>`;
+    const passos = c.modo === "entrega"
+      ? [["recebido", "Pedido recebido", "relogio"], ["preparo", "Em preparo", "estrela"], ["caminho", "Saiu para entrega", "entrega"], ["entregue", "Entregue", "check"]]
+      : [["recebido", "Pedido recebido", "relogio"], ["preparo", "Em preparo", "estrela"], ["entregue", "Retirado", "balcao"]];
+    const ordem = ["recebido", "preparo", "caminho", "entregue"];
+    const atual = ordem.indexOf(st);
+    let avisos = "";
+    if (pedidoAtivo(c) && pushDisponivel()) {
+      if (c.avisos === "ativo") avisos = `<p class="acomp-avisos ok">${icone("sino")} Avisos ativados: você recebe uma notificação a cada passo.</p>`;
+      else if (ehIphone && !appInstalado()) avisos = `<p class="acomp-avisos">${icone("sino")} No iPhone, os avisos no celular funcionam com o app instalado na tela inicial. Aqui você acompanha tudo em tempo real.</p>`;
+      else if (c.avisos !== "negado" && Notification.permission !== "denied") avisos = `<button class="btn btn-secundario btn-bloco acomp-botao" data-acao="ativar-avisos">${icone("sino")} Avisar no meu celular</button>`;
+    }
+    return `<section class="acomp" aria-label="Andamento do pedido">
+      <div class="acomp-topo"><h2>Pedido #${c.numero}</h2>${pedidoAtivo(c) ? `<span class="acomp-vivo">ao vivo</span>` : ""}</div>
+      <ol class="acomp-passos">${passos.map(([k, rot, ic]) => {
+        const i = ordem.indexOf(k);
+        const cls = i < atual || st === "entregue" ? "feito" : i === atual ? "atual" : "";
+        return `<li class="${cls}"><span class="acomp-ic">${icone(cls === "feito" ? "check" : ic)}</span><span>${rot}</span></li>`;
+      }).join("")}</ol>
+      ${avisos}
+    </section>`;
+  }
+
   function mensagemComprovante(c) {
     const l = ["✅ *COMPROVANTE DO PIX*"];
     if (c.numero) l.push(`*Pedido #${c.numero}*`);
@@ -1535,8 +1603,9 @@
     l.push("", "*Pix pago. Comprovante em anexo.*");
     return l.join("\n");
   }
+  const jaConfirmado = (c) => !!(c && c.statusAtual && c.statusAtual !== "recebido");
   function caixaPix(c) {
-    if (c.pagamento !== "pix" || !CASA.pix) return "";
+    if (c.pagamento !== "pix" || !CASA.pix || jaConfirmado(c)) return "";
     return `<section class="pix-caixa" aria-label="Pagamento por Pix">
       <p class="pix-status ${c.comprovanteEnviado ? "ok" : ""}">${c.comprovanteEnviado ? "Comprovante enviado · aguarde a confirmação" : "Pagamento pendente · comprovante pendente"}</p>
       <div class="pix-topo"><span class="pix-marca" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.5l4.2 4.2-2.6 2.6a2.3 2.3 0 0 0-3.2 0L7.8 6.7zM2.5 12l4.2-4.2 2.6 2.6a2.3 2.3 0 0 0 0 3.2l-2.6 2.6zm9.5 9.5l-4.2-4.2 2.6-2.6a2.3 2.3 0 0 0 3.2 0l2.6 2.6zm9.5-9.5l-4.2 4.2-2.6-2.6a2.3 2.3 0 0 0 0-3.2l2.6-2.6z" fill="currentColor"/></svg></span>
@@ -1567,7 +1636,7 @@
   }
 
   function vistaConfirmacao() {
-    const confirmacao = estado.confirmacao;
+    const confirmacao = jaConfirmado(estado.confirmacao) ? Object.assign({}, estado.confirmacao, { pixNoApp: false }) : estado.confirmacao;
     if (!confirmacao) {
       return `<header class="topo-pagina"><p class="olho">Pedido</p><h1>Nenhum pedido recente</h1></header>
       <div class="carrinho-vazio">
@@ -1587,6 +1656,7 @@
             : `Seu pedido${confirmacao.numero ? ` #${confirmacao.numero}` : ""} foi enviado ao WhatsApp da CreMarie. <strong>Para confirmar, pague o Pix e envie o comprovante no WhatsApp.</strong>`}</p>`
         : `<p>Seu pedido de <strong>${moeda(confirmacao.total)}</strong> foi aberto no WhatsApp da CreMarie. ${confirmacao.modo === "entrega" ? "A taxa de entrega será combinada no atendimento." : "A retirada é no balcão."}</p>`}
       ${caixaPix(confirmacao)}
+      ${acompanhamento(confirmacao)}
       <div class="confirmacao-acoes">
         <a class="btn btn-primario" href="#/cardapio">Voltar ao cardápio</a>
         <a class="btn btn-contorno" href="${confirmacao.url}" target="_blank" rel="noopener">${icone("whatsapp")} ${confirmacao.pixNoApp ? "Ver o pedido no WhatsApp" : "Abrir o WhatsApp"}</a>
@@ -1895,6 +1965,9 @@
         Conta.salvarPerfil({ avatar: `icone:${alvo.dataset.icone}` })
           .then(() => { contaEstado.escolhendo = false; render(); mostrarToast("Ícone atualizado."); })
           .catch((e) => mostrarToast(e.message));
+        break;
+      case "ativar-avisos":
+        ativarAvisos();
         break;
       case "copiar-pix":
         copiarPix();

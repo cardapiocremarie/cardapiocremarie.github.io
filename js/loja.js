@@ -96,6 +96,8 @@ const Loja = (() => {
     get online() { return online; },
     esgotado: (p) => !!p && p.estoque != null && p.estoque <= 0,
     /* contagem anônima: só o tipo e um código aleatório do aparelho */
+    acompanharPedido: (numero, telefone) => pedir("/rest/v1/rpc/acompanhar_pedido", { metodo: "POST", corpo: { p_numero: numero, p_telefone: telefone } }),
+    salvarInscricao: (numero, telefone, sub) => pedir("/rest/v1/rpc/salvar_inscricao", { metodo: "POST", corpo: { p_numero: numero, p_telefone: telefone, p_endpoint: sub.endpoint, p_p256dh: sub.keys.p256dh, p_auth: sub.keys.auth } }),
     registrarVisita: (tipo, aparelho) => pedir("/rest/v1/rpc/registrar_visita", { metodo: "POST", corpo: { p_tipo: tipo, p_aparelho: aparelho } }),
     criarPedido: (p, tokenCliente) => pedir("/rest/v1/rpc/criar_pedido", { metodo: "POST", corpo: { p }, token: tokenCliente }),
     async enviarFoto(blob, nome) {
