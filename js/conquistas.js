@@ -133,7 +133,7 @@ const Conquistas = (() => {
     document.addEventListener("keydown", aoTeclar);
     requestAnimationFrame(() => el.classList.add("visivel"));
     setTimeout(() => { const b = el.querySelector("button"); if (b) b.focus({ preventScroll: true }); }, 400);
-    if (navigator.vibrate) { try { navigator.vibrate([30, 40, 30]); } catch (e) {} }
+    if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) { try { navigator.vibrate([30, 40, 30]); } catch (e) {} }
     confete(el.querySelector("canvas"), nivel);
   }
   function aoTeclar(e) { if (e.key === "Escape") fechar(); }
