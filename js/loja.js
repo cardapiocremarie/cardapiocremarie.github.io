@@ -69,7 +69,7 @@ const Loja = (() => {
   /* ---- cardápio ---- */
   /* Sem foto enviada pelo dono, usa a foto padrão do item (fotos do Instagram da casa). */
   const fotoPadrao = (id) => { const d = PADRAO.find((x) => x.id === id); return d ? d.foto || null : null; };
-  const doBanco = (p) => Object.assign({}, p, { preco: p.preco == null ? null : Number(p.preco), desc: p.descricao, grupos: p.grupos || [], foto: p.foto || fotoPadrao(p.id) });
+  const doBanco = (p) => Object.assign({}, p, { preco: p.preco == null ? null : Number(p.preco), desc: p.descricao, grupos: p.grupos || [], foto: p.foto === "" ? null : (p.foto || fotoPadrao(p.id)) });
   function paraBanco(p, ordem) {
     return { id: p.id, cat: p.cat, nome: p.nome, preco: p.preco == null ? null : p.preco, descricao: p.desc || "", detalhes: p.detalhes || null, nota: p.nota || null, foto: p.foto || null, grupos: p.grupos || [], adicionais: !!p.adicionais, ordem };
   }

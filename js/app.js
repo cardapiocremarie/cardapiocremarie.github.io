@@ -20,7 +20,9 @@
   const categoriaPorId = (id) => CATEGORIAS.find((c) => c.id === id);
   /* seção (Refeições, Doces, Bebidas) de uma categoria; aceita também o id da própria seção */
   /* miniatura leve (320px) para listas e cartões; a foto grande fica só no item aberto */
-  const mini = (url) => (/^assets\/fotos\/[a-z0-9-]+\.webp$/.test(url || "") ? url.replace("assets/fotos/", "assets/fotos/p/") : url);
+  /* miniatura: fotos do app ficam em assets/fotos/p/; fotos enviadas pelo dono têm "__g" (grande) e "__p" (pequena) */
+  const mini = (url) => (/^assets\/fotos\/[a-z0-9-]+\.webp$/.test(url || "") ? url.replace("assets/fotos/", "assets/fotos/p/")
+    : /__g\.jpg$/.test(url || "") ? url.replace(/__g\.jpg$/, "__p.jpg") : url);
   /* deixa as miniaturas já baixadas e decodificadas na memória: trocar de aba não pisca */
   const imagensProntas = [];
   /* Baixa as miniaturas das fotos com calma, depois que a tela já abriu e o celular está parado,

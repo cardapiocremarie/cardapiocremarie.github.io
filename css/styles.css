@@ -3424,3 +3424,5 @@ body.festa-aberta { overflow: hidden; }
 @media (max-width: 359px) { .topbar-app { gap: 6px; padding: 0 10px; } .status-pilula { padding: 6px 9px; font-size: 11.5px; } }
 @media (max-width: 429px) { .status-pilula .pilula-resto { display: none; } }
 .status-pilula .pilula-resto { margin-left: -4px; }
+.pd-foto-grande.pd-foto-vazia { display: grid; place-items: center; background: var(--painel-2); color: var(--mudo); }
+.pd-foto-campo + .pd-nota { display: block; margin-top: 8px; }

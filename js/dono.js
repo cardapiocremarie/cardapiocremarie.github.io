@@ -10,7 +10,7 @@ const Dono = (() => {
   const vendido = (p) => p.status === "entregue";
   const emAberto = (p) => ["recebido", "preparo", "caminho"].includes(p.status);
   const ehPix = (p) => /pix/i.test(p.pagamento || "");
-  let d = null, aba = "painel", busca = "", erro = "", carregando = false, editando = null, hist = null, cancelar = null, remover = false, soAlerta = false, periodo = 7, verFechados = false;
+  let d = null, aba = "painel", busca = "", erro = "", carregando = false, editando = null, hist = null, cancelar = null, remover = false, soAlerta = false, periodo = 7, verFechados = false, soSemFoto = false;
   /* Mudanças de estoque esperando o dono tocar em "Salvar alterações" (id -> quantidade ou null) */
   const pendentes = new Map();
 
@@ -241,9 +241,12 @@ const Dono = (() => {
   }
 
   const filtrados = () => d.produtos.filter((p) => C.normalizar(p.nome).includes(C.normalizar(busca))
+    && (!soSemFoto || aba !== "cardapio" || !fotoDe(p))
     && (!soAlerta || aba !== "estoque" || (p.estoque != null && p.estoque <= ESTOQUE_ALERTA)));
   const campoBusca = (ph = "Buscar item...") => `<div class="pd-busca">${icone("busca")}<input data-dono-busca type="search" placeholder="${ph}" value="${esc(busca)}"></div>`;
-  const miniFoto = (p) => p.foto ? `<img class="pd-foto" src="${esc(p.foto)}" alt="" loading="lazy">` : `<span class="pd-foto pd-foto-vazia">${icone("cardapio")}</span>`;
+  const fotoDe = (p) => (p.foto === "" ? null : p.foto || (Loja.PADRAO.find((x) => x.id === p.id) || {}).foto || null);
+  const miniUrl = (u) => (/^assets\/fotos\/[a-z0-9-]+\.webp$/.test(u || "") ? u.replace("assets/fotos/", "assets/fotos/p/") : /__g\.jpg$/.test(u || "") ? u.replace(/__g\.jpg$/, "__p.jpg") : u);
+  const miniFoto = (p) => { const f = fotoDe(p); return f ? `<img class="pd-foto" src="${esc(miniUrl(f))}" alt="" loading="lazy" decoding="async">` : `<span class="pd-foto pd-foto-vazia" title="Sem foto">${icone("cardapio")}</span>`; };
   const passo = (p, n) => `<div class="pd-passo">
       <button data-dono="delta" data-id="${p.id}" data-v="-1" aria-label="Tirar 1" ${n ? "" : "disabled"}>${icone("menos")}</button>
       <input class="dono-qtd" data-dono-qtd="${p.id}" inputmode="numeric" value="${n == null ? "" : n}" placeholder="—" aria-label="Quantidade de ${esc(p.nome)}">
@@ -328,7 +331,9 @@ const Dono = (() => {
 
   /* Cardápio */
   const cardapio = () => `<button class="btn btn-primario btn-bloco" data-dono="novo">${icone("mais")} Adicionar item ao cardápio</button>
-    ${campoBusca("Buscar no cardápio...")}<div id="dono-lista" class="pd-lista">${listaCardapio()}</div>`;
+    ${campoBusca("Buscar no cardápio...")}
+    <div class="pd-seg pd-seg-largo"><button class="${soSemFoto ? "" : "ativo"}" data-dono="filtro-foto" data-v="todos">Todos (${d.produtos.length})</button><button class="${soSemFoto ? "ativo" : ""}" data-dono="filtro-foto" data-v="sem">Sem foto (${d.produtos.filter((p) => !fotoDe(p)).length})</button></div>
+    <div id="dono-lista" class="pd-lista">${listaCardapio()}</div>`;
   const listaCardapio = () => filtrados().map((p) => `<div class="pd-linha ${p.ativo ? "" : "fora"}">${miniFoto(p)}
       <div class="pd-linha-info"><strong>${esc(p.nome)}</strong><span class="pd-preco">${p.preco == null ? esc(p.nota || "Consultar") : moeda(p.preco)}</span>${p.ativo ? "" : `<span class="pd-tag">Oculto: o cliente não vê</span>`}</div>
       <div class="pd-linha-botoes"><button class="pd-btn" data-dono="editar" data-id="${p.id}">Editar</button><button class="pd-btn ghost" data-dono="ativo" data-id="${p.id}">${p.ativo ? "Ocultar" : "Mostrar"}</button></div></div>`).join("") || `<p class="pd-vazio">Nada encontrado.</p>`;
@@ -343,9 +348,10 @@ const Dono = (() => {
       ${campo("Descrição curta", `<textarea name="descricao" maxlength="200" placeholder="O que vem no item">${esc(p.descricao || "")}</textarea>`)}
       ${campo("Detalhes <small>(opcional)</small>", `<textarea name="detalhes" maxlength="400">${esc(p.detalhes || "")}</textarea>`)}
       <div class="campo"><span class="campo-rotulo">Foto</span>
-        <div class="pd-foto-campo">${p.foto ? `<img class="pd-foto-grande" src="${esc(p.foto)}" alt="Foto atual">` : ""}
-        <label class="pd-btn">${p.foto ? "Trocar foto" : "Escolher foto"}<input name="foto" type="file" accept="image/*" hidden></label>
-        ${p.foto ? `<label class="check-linha"><input type="checkbox" name="semfoto"> Tirar a foto</label>` : ""}</div></div>
+        <div class="pd-foto-campo">${fotoDe(p) ? `<img class="pd-foto-grande" src="${esc(miniUrl(fotoDe(p)))}" alt="Foto atual" data-foto-previa>` : `<span class="pd-foto-grande pd-foto-vazia" data-foto-previa>${icone("cardapio")}</span>`}
+        <label class="pd-btn">${fotoDe(p) ? "Trocar foto" : "Escolher foto"}<input name="foto" type="file" accept="image/*" hidden data-dono-foto></label>
+        ${fotoDe(p) ? `<label class="check-linha"><input type="checkbox" name="semfoto"> Tirar a foto</label>` : ""}</div>
+        <small class="pd-nota">Pode tirar com o celular na hora. O app deixa a foto leve sozinho.</small></div>
       <details class="pd-avancado"><summary>Opções do item (sabores, tamanhos)</summary>
       ${gs.map((g, i) => campo(`${esc(g.rotulo)} <small>uma opção por linha. Para cobrar a mais: Nome | 2,00</small>`, `<textarea name="g${i}" rows="4">${esc(g.opcoes.map((o) => o.nome + (o.preco ? ` | ${Number(o.preco).toFixed(2).replace(".", ",")}` : "")).join("\n"))}</textarea>`)).join("")}
       </details>
@@ -385,13 +391,22 @@ const Dono = (() => {
 
   /* ---- ações ---- */
   const patch = (id, corpo) => Loja.privado(`/rest/v1/produtos?id=eq.${id}`, { metodo: "PATCH", corpo });
-  async function reduzir(arquivo) {
+  /* deixa a foto leve: grande com 720 px para a ficha do item e pequena com 320 px para a lista */
+  async function reduzir(arquivo, max, qualidade) {
     const img = await createImageBitmap(arquivo);
-    const k = Math.min(1, 900 / Math.max(img.width, img.height));
+    const k = Math.min(1, max / Math.max(img.width, img.height));
     const c = document.createElement("canvas");
     c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-    return new Promise((r) => c.toBlob(r, "image/jpeg", 0.82));
+    const g = c.getContext("2d");
+    g.imageSmoothingQuality = "high";
+    g.drawImage(img, 0, 0, c.width, c.height);
+    return new Promise((r) => c.toBlob(r, "image/jpeg", qualidade));
+  }
+  async function enviarFotoDoItem(arquivo, nome) {
+    const base = `${Date.now()}-${slug(nome) || "item"}`;
+    const [grande, pequena] = await Promise.all([reduzir(arquivo, 720, 0.8), reduzir(arquivo, 320, 0.72)]);
+    const [url] = await Promise.all([Loja.enviarFoto(grande, `${base}__g.jpg`), Loja.enviarFoto(pequena, `${base}__p.jpg`)]);
+    return url;
   }
   document.addEventListener("click", async (ev) => {
     const b = ev.target.closest("[data-dono]");
@@ -403,6 +418,7 @@ const Dono = (() => {
       case "aba": aba = v; editando = null; busca = ""; hist = null; soAlerta = false; cancelar = null; pintar(); scrollTo(0, 0); break;
       case "so-alerta": aba = "estoque"; soAlerta = true; busca = ""; editando = null; pintar(); scrollTo(0, 0); break;
       case "filtro-estoque": soAlerta = v === "repor"; pintar(); break;
+      case "filtro-foto": soSemFoto = v === "sem"; pintar(); break;
       case "ver-pedidos": verFechados = v === "fechados"; cancelar = null; pintar(); break;
       case "recarregar": if (pendentes.size) { toast("Salve ou desfaça as alterações antes de atualizar."); break; } erro = ""; carregar(); break;
       case "modo": { const antes = d.modo; d.modo = v; pintar(); fazer(() => Loja.privado("/rest/v1/loja?id=eq.1", { metodo: "PATCH", corpo: { modo: v } }), "Loja atualizada.", "loja").then((ok) => { if (!ok) { d.modo = antes; pintar(); } }); break; }
@@ -455,6 +471,20 @@ const Dono = (() => {
     busca = ev.target.value;
     document.getElementById("dono-lista").innerHTML = aba === "estoque" ? listaEstoque() : listaCardapio();
   });
+  /* mostra a foto escolhida antes de salvar, para o dono conferir */
+  document.addEventListener("change", (ev) => {
+    if (!ev.target.matches("[data-dono-foto]")) return;
+    const arq = ev.target.files && ev.target.files[0];
+    const previa = document.querySelector("[data-foto-previa]");
+    if (!arq || !previa) return;
+    const img = document.createElement("img");
+    img.className = "pd-foto-grande"; img.alt = "Foto escolhida"; img.setAttribute("data-foto-previa", "");
+    img.src = URL.createObjectURL(arq);
+    previa.replaceWith(img);
+    const rot = ev.target.closest("label");
+    if (rot && rot.firstChild) rot.firstChild.textContent = "Trocar foto";
+    toast("Foto escolhida. Toque em Salvar item.");
+  });
   document.addEventListener("change", (ev) => {
     const id = ev.target.dataset.donoQtd;
     if (!id) return;
@@ -492,8 +522,11 @@ const Dono = (() => {
         const corpo = { nome: txt("nome"), cat: txt("cat"), preco, descricao: txt("descricao"), detalhes: txt("detalhes") || null, grupos };
         if (preco == null) corpo.nota = p.nota || "Consultar";
         const arq = dados.get("foto");
-        if (arq && arq.size) corpo.foto = await Loja.enviarFoto(await reduzir(arq), `${Date.now()}-${slug(corpo.nome)}.jpg`);
-        else if (dados.get("semfoto")) corpo.foto = null;
+        if (arq && arq.size) {
+          if (!/^image\//.test(arq.type || "image/")) throw new Error("Escolha uma foto (imagem).");
+          toast("Enviando a foto...");
+          corpo.foto = await enviarFotoDoItem(arq, corpo.nome);
+        } else if (dados.get("semfoto")) corpo.foto = "";
         const ok = await fazer(async () => {
           if (p.id) await patch(p.id, corpo);
           else await Loja.privado("/rest/v1/produtos", { metodo: "POST", corpo: Object.assign(corpo, { id: `${slug(corpo.nome)}-${Date.now().toString(36)}`, ordem: 999 }) });
@@ -502,7 +535,7 @@ const Dono = (() => {
         if (ok) scrollTo(0, 0);
       }
     } catch (e) {
-      const m = tipo === "item" && !e.status && e.message === "Preço inválido." ? e.message : e.message === "Esta conta não é do proprietário." ? e.message : falha(e);
+      const m = tipo === "item" && !e.status && ["Preço inválido.", "Escolha uma foto (imagem)."].includes(e.message) ? e.message : e.message === "Esta conta não é do proprietário." ? e.message : falha(e);
       if (tipo === "entrar") { erro = m; pintar(); } else toast(m);
     }
     botao.disabled = false;
