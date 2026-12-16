@@ -2,7 +2,7 @@
    Estratégia: rede primeiro (cardápio sempre atualizado quando há internet)
    e cache como reserva para uso offline. */
 
-const CACHE = "cremarie-v60";
+const CACHE = "cremarie-v61";
 const ESSENCIAIS = [
   "./",
   "./index.html",
@@ -102,7 +102,8 @@ self.addEventListener("push", (evento) => {
 });
 self.addEventListener("notificationclick", (evento) => {
   evento.notification.close();
-  const alvo = (evento.notification.data && evento.notification.data.url) || "./#/confirmacao";
+  /* abre sempre no endereço atual do app (vale mesmo se o link do app mudar) */
+  const alvo = self.registration.scope + "#/confirmacao";
   evento.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((janelas) => {
     for (const j of janelas) {
       if ("focus" in j) { j.navigate && j.navigate(alvo).catch(() => {}); return j.focus(); }
