@@ -43,15 +43,35 @@ const CASA = {
   mapa: "https://www.google.com/maps/search/?api=1&query=Rua+Santos+Dumont%2C+401%2C+Centro%2C+Dourado%2C+SP%2C+13590-009"
 };
 
-/* 0 = domingo ... 6 = sábado */
+/* 0 = domingo ... 6 = sábado. Horário padrão: o dono muda no painel (fica salvo no banco). */
 const HORARIOS = {
-  0: { abre: 8, fecha: 22, rotulo: "Domingo" },
-  1: { abre: 14, fecha: 22, rotulo: "Segunda-feira" },
-  2: { abre: 14, fecha: 22, rotulo: "Terça-feira" },
-  3: { abre: 14, fecha: 22, rotulo: "Quarta-feira" },
-  4: { abre: 14, fecha: 22, rotulo: "Quinta-feira" },
-  5: { abre: 14, fecha: 22, rotulo: "Sexta-feira" },
-  6: { abre: 8, fecha: 22, rotulo: "Sábado" }
+  0: { abre: "08:00", fecha: "22:00", fechado: false, rotulo: "Domingo" },
+  1: { abre: "14:00", fecha: "22:00", fechado: false, rotulo: "Segunda-feira" },
+  2: { abre: "14:00", fecha: "22:00", fechado: false, rotulo: "Terça-feira" },
+  3: { abre: "14:00", fecha: "22:00", fechado: false, rotulo: "Quarta-feira" },
+  4: { abre: "14:00", fecha: "22:00", fechado: false, rotulo: "Quinta-feira" },
+  5: { abre: "14:00", fecha: "22:00", fechado: false, rotulo: "Sexta-feira" },
+  6: { abre: "08:00", fecha: "22:00", fechado: false, rotulo: "Sábado" }
+};
+
+/* Ajudantes de horário: "14:30" -> 870 minutos; "14:30" -> "14h30"; "08:00" -> "8h" */
+const Horario = {
+  valida: (s) => typeof s === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(s),
+  min: (s) => { const [h, m] = String(s).split(":").map(Number); return h * 60 + (m || 0); },
+  txt: (s) => { const [h, m] = String(s).split(":").map(Number); return `${h}h${m ? String(m).padStart(2, "0") : ""}`; },
+  faixa: (d) => (d.fechado ? "Fechado" : `${Horario.txt(d.abre)} às ${Horario.txt(d.fecha)}`),
+  /* aplica o horário salvo no banco por cima do padrão, ignorando o que vier inválido */
+  aplicar(salvo) {
+    if (!salvo || typeof salvo !== "object") return;
+    for (let i = 0; i < 7; i++) {
+      const x = salvo[i] || salvo[String(i)];
+      if (!x) continue;
+      if (Horario.valida(x.abre) && Horario.valida(x.fecha)) Object.assign(HORARIOS[i], { abre: x.abre, fecha: x.fecha });
+      HORARIOS[i].fechado = !!x.fechado;
+    }
+  },
+  /* o que vai pro banco */
+  paraBanco: (h) => { const o = {}; for (let i = 0; i < 7; i++) o[i] = { abre: h[i].abre, fecha: h[i].fecha, fechado: !!h[i].fechado }; return o; }
 };
 
 const CATEGORIAS = [

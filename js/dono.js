@@ -12,6 +12,7 @@ const Dono = (() => {
   const vendido = (p) => p.status === "entregue";
   const emAberto = (p) => ["recebido", "preparo", "caminho"].includes(p.status);
   const ehPix = (p) => /pix/i.test(p.pagamento || "");
+  let horas = null, horasMudou = false;
   let d = null, aba = "painel", busca = "", erro = "", carregando = false, editando = null, hist = null, cancelar = null, remover = false, soAlerta = false, periodo = 7, verFechados = false, soSemFoto = false;
   /* Mudanças de estoque esperando o dono tocar em "Salvar alterações" (id -> quantidade ou null) */
   const pendentes = new Map();
@@ -96,10 +97,12 @@ const Dono = (() => {
       }
       const [pedidos, loja, visitas] = await Promise.all([
         Loja.privado(PEDIDOS_30D()),
-        Loja.privado("/rest/v1/loja?select=modo"),
+        Loja.privado("/rest/v1/loja?select=*"),
         Loja.rpc("resumo_visitas", { p_dias: 30 }).catch(() => null)]); // null: contagem ainda não instalada no banco
       sincronizado = true;
-      d = { produtos: produtos.filter(visivelNoPainel), pedidos, modo: loja[0].modo, visitas };
+      d = { produtos: produtos.filter(visivelNoPainel), pedidos, modo: loja[0].modo, visitas, temHorario: "horarios" in loja[0] };
+      Horario.aplicar(loja[0].horarios);
+      if (!horasMudou) horas = copiaHoras();
     } catch (e) { erro = falha(e); }
     carregando = false;
     pintar();
@@ -114,7 +117,7 @@ const Dono = (() => {
     if (!d) return carregar();
     if (parte === "produtos") d.produtos = (await Loja.privado("/rest/v1/produtos?select=*&order=ordem,nome")).filter(visivelNoPainel);
     else if (parte === "pedidos") d.pedidos = await Loja.privado(PEDIDOS_30D());
-    else if (parte === "loja") d.modo = (await Loja.privado("/rest/v1/loja?select=modo"))[0].modo;
+    else if (parte === "loja") { const lj = (await Loja.privado("/rest/v1/loja?select=*"))[0]; d.modo = lj.modo; d.temHorario = "horarios" in lj; Horario.aplicar(lj.horarios); }
     else if (parte === "tudo") {
       const [produtos, pedidos] = await Promise.all([Loja.privado("/rest/v1/produtos?select=*&order=ordem,nome"), Loja.privado(PEDIDOS_30D())]);
       d.produtos = produtos.filter(visivelNoPainel); d.pedidos = pedidos;
@@ -131,6 +134,45 @@ const Dono = (() => {
       if (parte !== "pedidos") Loja.carregar().then(() => { if (!visivel()) C.render(); }).catch(() => {});
       return true;
     } catch (e) { toast(falha(e)); pintar(); return false; }
+  }
+
+  /* ---- horário de funcionamento ---- */
+  const copiaHoras = () => { const o = {}; for (let i = 0; i < 7; i++) o[i] = { abre: HORARIOS[i].abre, fecha: HORARIOS[i].fecha, fechado: !!HORARIOS[i].fechado }; return o; };
+  const DIAS_CURTOS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+  const OPCOES_HORA = Array.from({ length: 48 }, (_, k) => `${String(Math.floor(k / 2)).padStart(2, "0")}:${k % 2 ? "30" : "00"}`);
+  const selHora = (i, campo, valor) => {
+    const ops = OPCOES_HORA.includes(valor) ? OPCOES_HORA : [...OPCOES_HORA, valor].sort();
+    return `<select data-hora="${i}" data-campo="${campo}" aria-label="${DIAS_CURTOS[i]}: ${campo === "abre" ? "abre às" : "fecha às"}">${ops.map((o) => `<option value="${o}"${o === valor ? " selected" : ""}>${o}</option>`).join("")}</select>`;
+  };
+  function cartaoHorario() {
+    if (!horas) horas = copiaHoras();
+    const linha = (i) => { const h = horas[i]; return `<div class="pd-hora ${h.fechado ? "fechado" : ""}">
+        <span class="pd-hora-dia">${DIAS_CURTOS[i]}</span>
+        <button class="pd-hora-chave ${h.fechado ? "" : "ligada"}" data-dono="hora-abre" data-v="${i}" role="switch" aria-checked="${!h.fechado}" aria-label="${DIAS_CURTOS[i]}: ${h.fechado ? "fechado" : "aberto"}"><i></i></button>
+        ${h.fechado ? `<span class="pd-hora-fechado">Fechado o dia todo</span>` : `<span class="pd-hora-campos">
+          ${selHora(i, "abre", h.abre)}
+          <em>às</em>
+          ${selHora(i, "fecha", h.fecha)}</span>`}
+      </div>`; };
+    return `<section class="pd-cartao" id="pd-horario">
+      <div class="pd-cartao-topo"><h2>Horário de funcionamento</h2>${horasMudou ? `<span class="pd-pilula">Não salvo</span>` : ""}</div>
+      <p class="pd-sub">No modo Automático, o app abre e fecha sozinho neste horário. Os clientes veem esse horário no app.</p>
+      <div class="pd-horas">${[1, 2, 3, 4, 5, 6, 0].map(linha).join("")}</div>
+      <button class="pd-link" data-dono="hora-copiar">Usar o horário de segunda de segunda a sexta</button>
+      ${horasMudou ? `<div class="pd-acoes-hora"><button class="btn btn-contorno" data-dono="hora-desfazer">Desfazer</button><button class="btn btn-primario" data-dono="hora-salvar">Salvar horário</button></div>` : ""}
+    </section>`;
+  }
+  async function salvarHorario() {
+    for (let i = 0; i < 7; i++) {
+      const h = horas[i];
+      if (h.fechado) continue;
+      if (!Horario.valida(h.abre) || !Horario.valida(h.fecha)) { toast(`Confira o horário de ${DIAS_CURTOS[i]}.`); return; }
+      if (h.abre === h.fecha) { toast(`${DIAS_CURTOS[i]}: a hora de abrir e de fechar estão iguais.`); return; }
+    }
+    if (d && d.temHorario === false) { toast("Falta ativar o horário no banco. Fale com o Breno."); return; }
+    const novo = Horario.paraBanco(horas);
+    const ok = await fazer(() => Loja.privado("/rest/v1/loja?id=eq.1", { metodo: "PATCH", corpo: { horarios: novo } }), "Horário salvo! Os clientes já veem o novo horário.", "loja", () => { Horario.aplicar(novo); });
+    if (ok) { horasMudou = false; horas = copiaHoras(); pintar(); }
   }
 
   /* ---- telas ---- */
@@ -267,6 +309,7 @@ const Dono = (() => {
         <div class="pd-cartao-topo"><h2>Loja</h2><span class="pd-pilula ${d.modo === "fechado" ? "" : "ok"}">${d.modo === "auto" ? "Abre e fecha sozinha" : d.modo === "aberto" ? "Aberta agora" : "Fechada agora"}</span></div>
         <div class="pd-modo">${m("auto", "Automático", "segue o horário")}${m("aberto", "Aberta", "agora")}${m("fechado", "Fechada", "agora")}</div>
       </section>
+      ${cartaoHorario()}
       ${baixos.length ? `<button class="pd-alerta pd-alerta-estoque" data-dono="so-alerta">
         <span class="pd-alerta-ic">${icone("sino")}</span>
         <span><strong>${baixos.length} ${baixos.length === 1 ? "item acabando" : "itens acabando"}</strong><small>${esc(baixos.slice(0, 3).map((p) => p.nome).join(", "))}${baixos.length > 3 ? "..." : ""}</small></span>
@@ -502,8 +545,22 @@ const Dono = (() => {
         scrollTo(0, 0);
         break;
       }
+      case "hora-abre": { const h = horas[v]; h.fechado = !h.fechado; horasMudou = true; pintar(); break; }
+      case "hora-copiar": { const seg = horas[1]; for (let i = 2; i <= 5; i++) horas[i] = { abre: seg.abre, fecha: seg.fecha, fechado: seg.fechado }; horasMudou = true; pintar(); toast("Horário de segunda copiado até sexta. Toque em Salvar horário."); break; }
+      case "hora-desfazer": horas = copiaHoras(); horasMudou = false; pintar(); toast("Alterações desfeitas."); break;
+      case "hora-salvar": salvarHorario(); break;
       case "sair": Loja.sair(); d = null; erro = ""; aba = "painel"; pintar(); break;
     }
+  });
+  /* mudou uma hora: guarda e mostra o botão Salvar (sem redesenhar enquanto digita) */
+  document.addEventListener("change", (ev) => {
+    const i = ev.target.dataset.hora;
+    if (i == null || !horas) return;
+    const v = ev.target.value;
+    if (!Horario.valida(v)) { toast("Hora inválida."); pintar(); return; }
+    horas[i][ev.target.dataset.campo] = v;
+    const antes = horasMudou; horasMudou = true;
+    if (!antes) pintar();
   });
   document.addEventListener("input", (ev) => {
     if (!ev.target.matches("[data-dono-busca]")) return;

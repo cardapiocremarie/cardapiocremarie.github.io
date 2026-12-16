@@ -76,11 +76,12 @@ const Loja = (() => {
   function aplicar(lista, loja) {
     online = lista.length > 0;
     modo = (loja && loja.modo) || "auto";
+    if (loja && loja.horarios) Horario.aplicar(loja.horarios);
     if (online) PRODUTOS.splice(0, PRODUTOS.length, ...lista.filter((p) => p.ativo !== false).map(doBanco));
     else PRODUTOS.splice(0, PRODUTOS.length, ...PADRAO);
   }
   async function carregar() {
-    const [lista, loja] = await Promise.all([pedir("/rest/v1/produtos?select=*&ativo=eq.true&order=ordem,nome"), pedir("/rest/v1/loja?select=modo")]);
+    const [lista, loja] = await Promise.all([pedir("/rest/v1/produtos?select=*&ativo=eq.true&order=ordem,nome"), pedir("/rest/v1/loja?select=*")]);
     aplicar(lista, loja[0]);
     gravar(K_CATALOGO, { lista, loja: loja[0] });
   }

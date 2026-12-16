@@ -3458,3 +3458,21 @@ body.festa-aberta { overflow: hidden; }
 .acomp-cancelado { border-color: rgba(255,154,143,0.4); }
 .acomp-cancelado p { margin: 6px 0 0; color: var(--cafe-suave); font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .acomp-vivo::before { animation: none; } }
+
+/* ---------- Painel: horário de funcionamento ---------- */
+#pd-horario .pd-sub { margin: 4px 0 12px; }
+.pd-horas { display: grid; gap: 6px; margin-bottom: 10px; }
+.pd-hora { display: grid; grid-template-columns: 74px 46px 1fr; align-items: center; gap: 10px; min-height: 48px; padding: 4px 10px; border-radius: 12px !important; background: var(--painel-2); }
+.pd-hora-dia { font-weight: 700; font-size: 14.5px; }
+.pd-hora.fechado .pd-hora-dia { color: var(--mudo); }
+.pd-hora-chave { width: 44px; height: 26px; border-radius: 999px !important; border: 0; background: var(--linha); position: relative; cursor: pointer; padding: 0; transition: background .2s; }
+.pd-hora-chave i { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50% !important; background: #fff; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.pd-hora-chave.ligada { background: var(--morango); }
+.pd-hora-chave.ligada i { transform: translateX(18px); }
+.pd-hora-campos { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pd-hora-campos em { font-style: normal; font-size: 13px; color: var(--mudo); }
+.pd-hora-campos select { flex: 1; min-width: 0; height: 38px; padding: 0 6px; border-radius: 10px !important; border: 1px solid var(--linha); background: var(--fundo, transparent); color: var(--tinta); font: inherit; font-size: 15px; font-variant-numeric: tabular-nums; color-scheme: dark; text-align: center; text-align-last: center; appearance: none; -webkit-appearance: none; cursor: pointer; }
+.pd-hora-fechado { font-size: 13.5px; color: var(--mudo); }
+.pd-acoes-hora { display: flex; gap: 8px; margin-top: 12px; }
+.pd-acoes-hora .btn { flex: 1; }
+@media (max-width: 360px) { .pd-hora { grid-template-columns: 62px 46px 1fr; gap: 6px; padding: 4px 8px; } .pd-hora-campos select { font-size: 14px; } }

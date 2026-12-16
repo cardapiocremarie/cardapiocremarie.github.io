@@ -146,19 +146,32 @@
     return { dia, minutos: hora * 60 + minuto };
   }
 
+  /* aberto nesse dia e minuto? Aceita horário que passa da meia-noite (ex.: 18:00 às 01:00). */
+  function abertoEm(dia, minutos) {
+    const h = HORARIOS[dia], ontem = HORARIOS[(dia + 6) % 7];
+    if (!ontem.fechado && Horario.min(ontem.fecha) <= Horario.min(ontem.abre) && minutos < Horario.min(ontem.fecha)) return ontem;
+    if (h.fechado) return null;
+    const a = Horario.min(h.abre), f = Horario.min(h.fecha);
+    if (f > a ? minutos >= a && minutos < f : minutos >= a) return h;
+    return null;
+  }
+  function proximaAbertura(dia, minutos) {
+    for (let k = 0; k < 8; k++) {
+      const d = (dia + k) % 7, h = HORARIOS[d];
+      if (h.fechado) continue;
+      if (k === 0 && minutos >= Horario.min(h.abre)) continue;
+      const quando = k === 0 ? "" : k === 1 ? "amanhã " : `${h.rotulo.split("-")[0].toLowerCase()} `;
+      return `abre ${quando}às ${Horario.txt(h.abre)}`;
+    }
+    return "sem horário definido";
+  }
   function statusCasa() {
     const { dia, minutos } = agoraNaCasa();
-    if (Loja.modo === "fechado") return { aberto: false, manual: true, texto: "Fechado no momento", dia, proximaHora: HORARIOS[dia].abre };
-    if (Loja.modo === "aberto") return { aberto: true, texto: "Aberto agora", dia, proximaHora: HORARIOS[dia].fecha };
-    const hoje = HORARIOS[dia];
-    const abre = hoje.abre * 60;
-    const fecha = hoje.fecha * 60;
-    if (minutos >= abre && minutos < fecha) {
-      return { aberto: true, texto: `Aberto agora · até ${hoje.fecha}h`, dia, proximaHora: hoje.fecha };
-    }
-    let proximaHora = hoje.abre;
-    if (minutos >= fecha) proximaHora = HORARIOS[(dia + 1) % 7].abre;
-    return { aberto: false, texto: `Fechado — abre às ${proximaHora}h`, dia, proximaHora };
+    if (Loja.modo === "fechado") return { aberto: false, manual: true, texto: "Fechado no momento", dia };
+    if (Loja.modo === "aberto") return { aberto: true, texto: "Aberto agora", dia };
+    const turno = abertoEm(dia, minutos);
+    if (turno) return { aberto: true, texto: `Aberto agora · até ${Horario.txt(turno.fecha)}`, dia };
+    return { aberto: false, texto: `Fechado — ${proximaAbertura(dia, minutos)}`, dia };
   }
 
   function linkWhatsApp(texto) {
@@ -758,7 +771,7 @@
       <div class="loja-pilulas">
         <span>${icone("entrega")} Entrega</span>
         <span>${icone("balcao")} Retirada</span>
-        <span>${icone("relogio")} Hoje ${hoje.abre}h às ${hoje.fecha}h</span>
+        <span>${icone("relogio")} Hoje ${hoje.fechado ? "fechado" : Horario.faixa(hoje)}</span>
       </div>
       <a class="loja-busca" href="#/cardapio" data-acao="focar-busca">${icone("busca")}<span>Buscar no cardápio</span></a>
     </section>
@@ -1047,7 +1060,7 @@
           .map(
             (d) => `<li class="${d === hoje ? "hoje" : ""}">
               <span>${HORARIOS[d].rotulo}${d === hoje ? "<em>Hoje</em>" : ""}</span>
-              <strong>${HORARIOS[d].abre}h às ${HORARIOS[d].fecha}h</strong>
+              <strong>${Horario.faixa(HORARIOS[d])}</strong>
             </li>`
           )
           .join("")}
@@ -1255,7 +1268,7 @@
 
     ${
       !status.aberto
-        ? `<div class="aviso-fechado">${icone("relogio")}<p><strong>A casa está fechada agora.</strong> Seu pedido será respondido quando abrirmos (${status.proximaHora}h).</p></div>`
+        ? `<div class="aviso-fechado">${icone("relogio")}<p><strong>A casa está fechada agora.</strong> Seu pedido será respondido quando abrirmos${status.manual ? "" : ` (${esc(status.texto.replace(/^Fechado — /, ""))})`}.</p></div>`
         : ""
     }
 
@@ -1580,7 +1593,7 @@
     if (pedidoAtivo(c) && pushDisponivel()) {
       if (c.avisos === "ativo") avisos = `<p class="acomp-avisos ok">${icone("sino")} Avisos ativados: você recebe uma notificação a cada passo.</p>`;
       else if (ehIphone && !appInstalado()) avisos = `<p class="acomp-avisos">${icone("sino")} No iPhone, os avisos no celular funcionam com o app instalado na tela inicial. Aqui você acompanha tudo em tempo real.</p>`;
-      else if (c.avisos !== "negado" && Notification.permission !== "denied") avisos = `<button class="btn btn-secundario btn-bloco acomp-botao" data-acao="ativar-avisos">${icone("sino")} Avisar no meu celular</button>`;
+      else if (c.avisos !== "negado" && Notification.permission !== "denied") avisos = `<button class="btn btn-contorno btn-bloco acomp-botao" data-acao="ativar-avisos">${icone("sino")} Avisar no meu celular</button>`;
     }
     return `<section class="acomp" aria-label="Andamento do pedido">
       <div class="acomp-topo"><h2>Pedido #${c.numero}</h2>${pedidoAtivo(c) ? `<span class="acomp-vivo">ao vivo</span>` : ""}</div>
