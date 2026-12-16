@@ -6,7 +6,7 @@ import webpush from "npm:web-push@3.6.7";
 
 const URL_BASE = Deno.env.get("SUPABASE_URL") ?? "https://ofyteaukssyyvlyouwsq.supabase.co";
 const CHAVE_PUBLICA_APP = "sb_publishable_E0PZgGGSvYMMlUE9fSyIkg_fsKXcmCT";
-const SITE = "https://jefersonbreno771-cell.github.io/cremarie/";
+const SITE = "https://cardapiocremarie.github.io/";
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type",
