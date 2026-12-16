@@ -165,6 +165,14 @@
     }
     return "sem horário definido";
   }
+  /* "Seg fechado · Ter a qui, 10h às 20h · Sex a dom, 10h às 22h" a partir do horário salvo */
+  function resumoSemana() {
+    const curto = { 1: "seg", 2: "ter", 3: "qua", 4: "qui", 5: "sex", 6: "sáb", 0: "dom" };
+    const ordem = [1, 2, 3, 4, 5, 6, 0], grupos = [];
+    ordem.forEach((d) => { const f = Horario.faixa(HORARIOS[d]); const g = grupos[grupos.length - 1]; if (g && g.f === f) g.dias.push(d); else grupos.push({ f, dias: [d] }); });
+    const nome = (dias) => dias.length === 1 ? curto[dias[0]] : dias.length === 2 ? `${curto[dias[0]]} e ${curto[dias[1]]}` : `${curto[dias[0]]} a ${curto[dias[dias.length - 1]]}`;
+    return grupos.map((g) => { const n = nome(g.dias); return `${n[0].toUpperCase()}${n.slice(1)}${g.f === "Fechado" ? " fechado" : `, ${g.f}`}`; }).join(" · ");
+  }
   function statusCasa() {
     const { dia, minutos } = agoraNaCasa();
     if (Loja.modo === "fechado") return { aberto: false, manual: true, texto: "Fechado no momento", dia };
@@ -815,7 +823,7 @@
 
     <footer class="rodape-simples">
       <p><strong>${esc(CASA.endereco)}</strong>, ${esc(CASA.complemento)}</p>
-      <p>Seg a sex, 14h às 22h · Sáb e dom, 8h às 22h</p>
+      <p>${esc(resumoSemana())}</p>
       <p class="rodape-links">
         <a href="${CASA.mapa}" target="_blank" rel="noopener">Como chegar</a>
         <a href="${CASA.instagram}" target="_blank" rel="noopener">Instagram</a>
