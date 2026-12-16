@@ -88,16 +88,17 @@ const Conta = (() => {
     guardar(null);
   }
 
-  /* reduz a foto escolhida para 320x320 (recorte no centro), em JPEG */
+  /* reduz a foto escolhida para 720x720 (recorte no centro), em JPEG: nítida ao abrir a foto inteira */
   async function prepararFoto(arquivo) {
     if (!arquivo || !/^image\//.test(arquivo.type)) throw new Error("Escolha um arquivo de imagem.");
     if (arquivo.size > 15 * 1024 * 1024) throw new Error("Essa foto é muito grande. Escolha outra.");
     const img = await createImageBitmap(arquivo);
     const lado = Math.min(img.width, img.height);
     const tela = document.createElement("canvas");
-    tela.width = tela.height = 320;
-    tela.getContext("2d").drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, 320, 320);
-    return new Promise((ok, falha) => tela.toBlob((b) => (b ? ok(b) : falha(new Error("Não foi possível ler a foto."))), "image/jpeg", 0.86));
+    const tam = Math.min(720, lado);
+    tela.width = tela.height = tam;
+    tela.getContext("2d").drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, tam, tam);
+    return new Promise((ok, falha) => tela.toBlob((b) => (b ? ok(b) : falha(new Error("Não foi possível ler a foto."))), "image/jpeg", 0.84));
   }
 
   return {

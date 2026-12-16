@@ -3476,3 +3476,37 @@ body.festa-aberta { overflow: hidden; }
 .pd-acoes-hora { display: flex; gap: 8px; margin-top: 12px; }
 .pd-acoes-hora .btn { flex: 1; }
 @media (max-width: 360px) { .pd-hora { grid-template-columns: 62px 46px 1fr; gap: 6px; padding: 4px 8px; } .pd-hora-campos select { font-size: 14px; } }
+
+/* ---------- Entrada do app (só transform e opacity: leve em celular fraco) ---------- */
+.intro { display: none; }
+.com-intro .intro { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #050505; animation: intro-sai .5s cubic-bezier(.6,0,.2,1) 1.75s forwards; }
+.intro-marca { display: flex; flex-direction: column; font-family: "Archivo", system-ui, sans-serif; font-weight: 900; font-size: clamp(64px, 22vw, 124px); line-height: .86; letter-spacing: -0.02em; color: #f7f4ee; animation: intro-respira 2.3s ease-out both; }
+.intro-linha { display: block; overflow: hidden; padding-bottom: .04em; }
+.intro-linha b { display: inline-block; font-weight: 900; transform: translateY(105%); animation: intro-sobe .7s cubic-bezier(.2,.9,.2,1) .15s forwards; }
+.intro-linha + .intro-linha b { animation-delay: .3s; }
+.intro .azul { color: #5b9bd5; }
+.intro i { font-style: normal; display: inline-block; color: #2bb8c2; transform: scale(0); transform-origin: 50% 80%; animation: intro-ponto .5s cubic-bezier(.3,1.8,.4,1) .85s forwards; }
+.intro-sub { margin: 18px 0 0; font: 600 12px/1 "Archivo", system-ui, sans-serif; letter-spacing: .34em; text-transform: uppercase; color: #f7f4ee; opacity: 0; animation: intro-surge .6s ease-out 1.05s forwards; }
+.intro-barra { position: absolute; left: 0; right: 0; bottom: 0; height: 9px; background: #2bb8c2; transform: scaleX(0); transform-origin: left; animation: intro-barra 1.6s cubic-bezier(.4,0,.2,1) .1s forwards; }
+.intro.sai { animation: intro-sai .3s ease forwards; }
+@keyframes intro-sobe { to { transform: translateY(0); } }
+@keyframes intro-ponto { to { transform: scale(1); } }
+@keyframes intro-surge { from { opacity: 0; transform: translateY(6px); } to { opacity: .72; transform: none; } }
+@keyframes intro-barra { to { transform: scaleX(1); } }
+@keyframes intro-respira { from { transform: scale(.96); } to { transform: scale(1); } }
+@keyframes intro-sai { to { opacity: 0; visibility: hidden; transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { .com-intro .intro { display: none; } }
+
+/* ---------- Ver foto do perfil (segurar a foto) ---------- */
+[data-ver-foto] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+[data-ver-foto] img { -webkit-user-drag: none; pointer-events: none; }
+.visor-foto { position: fixed; inset: 0; z-index: 10000; display: flex; flex-direction: column; background: #000; opacity: 0; transition: opacity .22s ease; }
+.visor-foto.on { opacity: 1; }
+.visor-topo { display: flex; align-items: center; gap: 10px; padding: max(10px, env(safe-area-inset-top)) 12px 10px; color: #fff; }
+.visor-topo button { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: #fff; border-radius: 50% !important; cursor: pointer; }
+.visor-topo button svg { width: 24px; height: 24px; }
+.visor-topo strong { font-size: 17px; font-weight: 700; }
+.visor-corpo { flex: 1; display: grid; place-items: center; padding: 0 0 max(24px, env(safe-area-inset-bottom)); min-height: 0; }
+.visor-corpo img { width: min(100vw, 100vh - 140px, 720px); aspect-ratio: 1; object-fit: cover; transform: scale(.82); transition: transform .32s cubic-bezier(.2,1.1,.3,1); }
+.visor-foto.on .visor-corpo img { transform: none; }
+.conta-dica { display: block; margin-top: 2px; font-size: 12px; color: var(--mudo); }

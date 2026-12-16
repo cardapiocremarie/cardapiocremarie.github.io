@@ -370,8 +370,8 @@
     const nomesStatus = { recebido: "Recebido", preparo: "Em preparo", caminho: "A caminho", entregue: "Entregue", cancelado: "Cancelado" };
     return `<section class="conta">
       <div class="conta-perfil">
-        <button class="conta-avatar-botao" data-acao="conta-escolher" aria-label="Trocar foto">${Conquistas.moldura(avatarHTML(p, "avatar-grande"), nivelConta())}<span class="conta-lapis">${icone("mais")}</span></button>
-        <div><h1 class="conta-titulo">Olá, ${esc((p.nome || "cliente").split(" ")[0])}</h1>${Conquistas.etiqueta(nivelConta())}<p class="conta-sub">${esc(Conta.email)}</p></div>
+        <button class="conta-avatar-botao" data-acao="conta-escolher" ${/^https:\/\//.test(p.avatar || "") ? `data-ver-foto="${esc(p.avatar)}" aria-label="Trocar foto. Segure para ver a foto inteira"` : 'aria-label="Trocar foto"'}>${Conquistas.moldura(avatarHTML(p, "avatar-grande"), nivelConta())}<span class="conta-lapis">${icone("mais")}</span></button>
+        <div><h1 class="conta-titulo">Olá, ${esc((p.nome || "cliente").split(" ")[0])}</h1>${Conquistas.etiqueta(nivelConta())}<p class="conta-sub">${esc(Conta.email)}</p>${/^https:\/\//.test(p.avatar || "") ? `<span class="conta-dica">Segure a foto para ver inteira</span>` : ""}</div>
       </div>
       ${contaEstado.escolhendo ? `<div class="conta-escolha">
         <p class="conta-rotulo">Escolha um ícone ou use uma foto sua</p>
@@ -1605,6 +1605,61 @@
       ${avisos}
     </section>`;
   }
+
+  /* ---------- Ver a foto do perfil inteira (segurar, igual WhatsApp) ---------- */
+  let visor = null, segurando = null, engolirClique = false;
+  function abrirVisor(url, titulo) {
+    if (visor) return;
+    visor = document.createElement("div");
+    visor.className = "visor-foto";
+    visor.setAttribute("role", "dialog");
+    visor.setAttribute("aria-label", titulo);
+    visor.innerHTML = `<div class="visor-topo"><button type="button" data-visor-fechar aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><strong>${esc(titulo)}</strong></div><div class="visor-corpo"><img src="${esc(url)}" alt="${esc(titulo)}"></div>`;
+    document.body.appendChild(visor);
+    requestAnimationFrame(() => visor && visor.classList.add("on"));
+    try { history.pushState({ visor: 1 }, "", location.href); } catch (e) { /* ok */ }
+    visor.querySelector("[data-visor-fechar]").focus();
+  }
+  function fecharVisor(doHistorico) {
+    if (!visor) return;
+    const v = visor; visor = null;
+    v.classList.remove("on");
+    setTimeout(() => v.remove(), 230);
+    if (!doHistorico && history.state && history.state.visor) history.back();
+  }
+  document.addEventListener("pointerdown", (ev) => {
+    engolirClique = false;
+    const alvo = ev.target.closest("[data-ver-foto]");
+    if (!alvo) return;
+    const x = ev.clientX, y = ev.clientY;
+    segurando = { x, y, t: setTimeout(() => {
+      segurando = null; engolirClique = true;
+      try { if (navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate && navigator.vibrate(12); } catch (e) { /* ok */ }
+      abrirVisor(alvo.dataset.verFoto, "Sua foto de perfil");
+    }, 420) };
+  });
+  const soltar = () => { if (segurando) { clearTimeout(segurando.t); segurando = null; } };
+  document.addEventListener("pointerup", soltar);
+  document.addEventListener("pointercancel", soltar);
+  document.addEventListener("pointermove", (ev) => { if (segurando && Math.hypot(ev.clientX - segurando.x, ev.clientY - segurando.y) > 10) soltar(); });
+  document.addEventListener("contextmenu", (ev) => { if (ev.target.closest("[data-ver-foto]")) ev.preventDefault(); });
+  /* o toque que abriu a foto não pode virar "trocar foto" */
+  document.addEventListener("click", (ev) => {
+    if (engolirClique) { engolirClique = false; ev.preventDefault(); ev.stopPropagation(); return; }
+    if (visor && ev.target.closest(".visor-foto")) { ev.preventDefault(); ev.stopPropagation(); if (ev.target.closest("[data-visor-fechar]") || !ev.target.closest(".visor-corpo img")) fecharVisor(false); }
+  }, true);
+  addEventListener("popstate", () => fecharVisor(true));
+  addEventListener("keydown", (ev) => { if (ev.key === "Escape" && visor) fecharVisor(false); });
+
+  /* ---------- Entrada animada: some sozinha; um toque pula ---------- */
+  (function () {
+    const intro = document.getElementById("intro");
+    if (!intro) return;
+    if (!document.documentElement.classList.contains("com-intro")) { intro.remove(); return; }
+    const tirar = () => { if (intro.isConnected) intro.remove(); };
+    intro.addEventListener("click", () => { intro.classList.add("sai"); setTimeout(tirar, 320); });
+    setTimeout(tirar, 2400);
+  })();
 
   function mensagemComprovante(c) {
     const l = ["✅ *COMPROVANTE DO PIX*"];
